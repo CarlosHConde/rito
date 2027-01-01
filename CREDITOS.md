@@ -37,4 +37,5 @@ Tudo que o Rito incorpora de outros projetos e APIs. Adicione uma linha ao pluga
 | React, Vite, Tailwind CSS e Lucide | https://react.dev · https://vite.dev · https://tailwindcss.com · https://lucide.dev | MIT | esqueleto leve do painel (`painel/`) |
 | Jurídico Open | https://github.com/criptogus/juridico-open | MIT | índice de legislação com fonte verificável e formato da busca por artigo (`api/src/legislacao.js`, `npm run legislacao`) |
 | Leis (acervo de legislação brasileira) | https://github.com/ctresb/leis | MIT (sem garantia de vigência; conversão e OCR podem ter erro) | textos da Constituição, leis federais e jurisprudência indexados pelo Jurídico Open |
+| contratos-playbook (Nei Maciel) | https://github.com/neimaciel/contratos-playbook | MIT, © 2026 Nei Maciel | base do roteiro de conferência de contratos (`api/src/contratos-roteiro.js`) e da estrutura do modelo de acordo de confidencialidade (`api/src/pecas-modelos.js`), com texto adaptado |
 | Plus Jakarta Sans (fonte) | https://github.com/tokotype/PlusJakartaSans | SIL OFL 1.1 | texto do painel (`painel/public/fontes/plus-jakarta-sans*.woff2`) |

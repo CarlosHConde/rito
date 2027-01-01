@@ -32,7 +32,7 @@ export interface SessaoRito {
 }
 
 export type AcaoCargo = 'ver' | 'criar' | 'editar' | 'apagar';
-export type ModuloCargo = 'radar' | 'whatsapp' | 'agenda' | 'clientes' | 'documentos' | 'processos' | 'intimacoes' | 'pecas'
+export type ModuloCargo = 'radar' | 'whatsapp' | 'agenda' | 'clientes' | 'documentos' | 'processos' | 'intimacoes' | 'pecas' | 'contratos'
   | 'financeiro' | 'relatorios' | 'chat' | 'equipe' | 'configuracoes';
 export interface PermissoesCargo {
   modulos: Partial<Record<ModuloCargo, AcaoCargo[]>>;

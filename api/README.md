@@ -158,6 +158,15 @@ concordar em receber pelo WhatsApp).
 | `POST /api/prazos/:id/cumprir\|perdido\|reabrir` · `POST /api/prazos/:id/adiar` `{ vencimento, motivo }` · `GET .../historico` | |
 | `GET/POST /api/tarefas` · `PATCH /api/tarefas/:id` · `POST /api/tarefas/:id/concluir\|cancelar\|reabrir` | |
 | `GET/POST /api/leads` · `POST /api/leads/:id/assumir\|respondido\|arquivar\|cliente` | `cliente` transforma o lead em cliente |
+| `GET /api/crm?funil=pj\|pf&situacao=` | CRM: quadro do funil de empresas ou de pessoas, com resumo, conversão em 90 dias e contatos que ainda não entraram no funil |
+| `POST /api/crm/oportunidades` · `GET/PATCH/DELETE .../:id` | negociação, a partir de um contato (`lead_id`), de um cliente (`cliente_id`) ou do zero; apagar é só do dono (LGPD) |
+| `POST /api/crm/oportunidades/:id/etapa\|proxima-acao\|nota\|propostas\|ganhar\|perder\|reabrir` | a próxima ação é uma tarefa comum (Radar e Agenda); `ganhar` cria o cliente e, com `abrir_caso`, o caso; `perder` exige o motivo |
+| `PATCH /api/crm/propostas/:id` | edita o rascunho ou marca `enviada`, `aceita`, `recusada`. Valores e propostas: só advogado |
+| `GET /api/contratos?situacao=&lado=&cliente=` · `POST /api/contratos` | CLM: contratos do escritório e dos clientes, com resumo; `situacao=decidir` traz os que pedem renovar ou encerrar; criar a partir do CRM (`oportunidade_id`), como aditivo (`contrato_pai_id`) ou já assinado (`ja_assinado`, `assinado_em`) |
+| `GET/PATCH/DELETE /api/contratos/:id` | ficha completa; mudar os termos derruba a aprovação; só se apaga o que nunca foi assinado |
+| `POST /api/contratos/:id/minuta\|roteiro\|clausulas\|signatarios\|obrigacoes\|nota` | minuta no editor de peças, roteiro de risco, quem assina e o que cada parte cumpre |
+| `POST /api/contratos/:id/revisar\|aprovar\|assinar\|vigorar\|voltar\|documento\|renovar\|reajustar\|encerrar\|cancelar\|honorarios` | etapas do contrato; a aprovação vale para a versão lida da minuta; fim da vigência, reajuste e obrigações viram tarefas (Radar e Agenda) |
+| `PATCH/DELETE /api/contratos/clausulas\|signatarios\|obrigacoes/:id` · `POST .../obrigacoes/:id/cumprir` | itens do contrato; cumprir uma obrigação que se repete abre a próxima |
 | `POST /api/publico/contato/:contaId` | formulário da landing (sem login): vira lead do escritório. Exige `consentimento: true` (400 sem ele); o lead guarda `consentiu_em` e `politica_versao` |
 | `GET/POST /api/documentos-pendentes` · `POST .../:id/recebido\|cancelar\|reabrir\|cobrar` | `cobrar` devolve a mensagem pronta com todos os pendentes do cliente |
 | `GET/POST /api/clientes` · `GET/PATCH /api/clientes/:id` | listar com `?busca=`, `?situacao=ativos\|inativos\|todos` (ou `?inativos=1`); CPF/CNPJ validado; ficha traz processos, documentos e tarefas |

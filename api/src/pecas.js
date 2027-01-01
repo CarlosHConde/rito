@@ -56,7 +56,7 @@ const SELECT_PECA = `SELECT pc.*, p.numero_cnj, c.nome AS cliente_nome, ua.nome 
   LEFT JOIN usuarios ua ON ua.id = pc.atualizado_por`;
 const resumo = ({ conteudo, ...r }) => r;
 
-async function modeloPorId(id) {
+export async function modeloPorId(id) {
   if (String(id).startsWith('padrao:')) {
     const m = MODELOS_PADRAO.find((x) => x.id === id);
     if (!m) falha(400, 'Modelo não encontrado.');

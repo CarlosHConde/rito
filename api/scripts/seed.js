@@ -262,6 +262,46 @@ async function popular() {
            ('Henrique Tavares (teste)', '(11) 90000-8802', 'henrique@exemplo.test', 'Recebemos notificação trabalhista e precisamos agendar consulta.', 'site')`,
         );
 
+        // Contratos: um em cada situação que pede atenção
+        for (const k of [
+          ['cliente', 'licenciamento', 'Licença de marca (teste)', 'Distribuidora Aurora (teste)', 'vigente', 'mensal', 420000, -330, 40, 'automatica', 12, 30, 'IPCA'],
+          ['escritorio', 'honorarios', 'Assessoria mensal (teste)', null, 'vigente', 'mensal', 350000, -200, null, 'expressa', null, null, 'IPCA'],
+          ['cliente', 'confidencialidade', 'NDA com fornecedor (teste)', 'Laboratório Ipê (teste)', 'revisao', null, null, null, null, 'expressa', null, null, null],
+        ]) {
+          const c = await linha(
+            `INSERT INTO contratos (lado, tipo, titulo, contraparte_nome, situacao, modalidade, valor_centavos, inicio, fim, renovacao, renovacao_meses, aviso_previo_dias, indice_reajuste,
+               assinado_em, cliente_id, responsavel_id, criado_por)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $8, (SELECT min(id) FROM clientes), $14, $14) RETURNING id`,
+            [...k.slice(0, 7), k[7] == null ? null : isoOffset(k[7]), k[8] == null ? null : isoOffset(k[8]), ...k.slice(9), esc1.donoId],
+          );
+          await query(`INSERT INTO contratos_historico (contrato_id, texto, usuario_id) VALUES ($1, 'Contrato de exemplo', $2)`, [c.id, esc1.donoId]);
+          if (k[1] === 'licenciamento') {
+            await query(`INSERT INTO tarefas (titulo, vencimento, responsavel_id, criado_por, contrato_id, contrato_aviso) VALUES ($1, $2, $3, $3, $4, 'vigencia')`,
+              [`Decidir até ${isoOffset(10).split('-').reverse().join('/')} se renova · ${k[2]}`, isoOffset(0), esc1.donoId, c.id]);
+          }
+        }
+
+        // CRM: negociações nos dois funis, com a próxima ação virando tarefa
+        for (const n of [
+          ['pj', 'contato', 'Metalúrgica Horizonte (teste)', 'Registro de marca', 'indicacao', 'fixo', 450000, 'Marcar reunião de apresentação', 1],
+          ['pj', 'reuniao', 'Farma Cerrado (teste)', 'Lei do Bem: diagnóstico', 'indicacao', 'fixo', 1800000, 'Levar roteiro de entrevista', 3],
+          ['pj', 'diagnostico', 'Agrotec Planalto (teste)', 'Contrato de licença de tecnologia', 'site', 'fixo', 1200000, 'Cobrar contratos atuais', -2],
+          ['pj', 'proposta', 'Grupo Serra Azul (teste)', 'Assessoria empresarial', 'cliente', 'mensal', 350000, null, null],
+          ['pf', 'contato', 'José Pereira (teste)', 'Aposentadoria por idade', 'whatsapp', 'exito', null, 'Ligar para explicar o atendimento', 0],
+          ['pf', 'documentos', 'Antônia Lima (teste)', 'Revisão de benefício', 'indicacao', 'exito', null, 'Conferir CNIS e carta de concessão', 2],
+        ]) {
+          const o = await linha(
+            `INSERT INTO oportunidades (funil, etapa, nome, assunto, origem, modalidade, valor_centavos, responsavel_id, criado_por)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8) RETURNING id`,
+            [...n.slice(0, 7), esc1.donoId],
+          );
+          await query(`INSERT INTO oportunidades_historico (oportunidade_id, tipo, texto, usuario_id) VALUES ($1, 'criada', 'Negociação aberta', $2)`, [o.id, esc1.donoId]);
+          if (n[7]) {
+            await query('INSERT INTO tarefas (titulo, vencimento, responsavel_id, criado_por, oportunidade_id) VALUES ($1, $2, $3, $3, $4)',
+              [`${n[7]} · ${n[2]}`, isoOffset(n[8]), esc1.donoId, o.id]);
+          }
+        }
+
         // Documentos pendentes
         await query(
           `INSERT INTO documentos_pendentes (cliente_id, processo_id, descricao, ate, criado_por) VALUES
