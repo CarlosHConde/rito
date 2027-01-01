@@ -23,6 +23,8 @@ export const CONTEXTO = {
   webhook: (contaId) => `webhook:conta:${contaId}`,
   // senha e certificado do PJe: amarrados ao advogado dono da credencial (copiar a linha para outro usuário não abre)
   pje: (contaId, usuarioId) => `pje:usuario:${contaId}:${usuarioId}`,
+  // segredo da verificação em duas etapas: amarrado à pessoa
+  totp: (contaId, usuarioId) => `totp:usuario:${contaId}:${usuarioId}`,
   // credenciais do provedor de WhatsApp (Meta, Evolution, WAHA, Z-API, UAZAPI): amarradas ao escritório e ao provedor
   waProvedor: (contaId, provedor) => `wa:provedor:conta:${contaId}:${provedor}`,
   // token e App Secret do app da Meta (Instagram, Lead Ads, campanhas)

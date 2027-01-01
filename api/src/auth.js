@@ -8,6 +8,8 @@
 import crypto from 'node:crypto';
 import { banco, bancoAberto, query, linha, linhas, transacao } from './db.js';
 import { falha, texto, opcao, inteiro, verificarSetupTokenCadastro } from './http.js';
+import { confirmar as confirmarDuasEtapas, gastarCodigo, iniciar as iniciarDuasEtapas, LIMPAR as SEM_DUAS_ETAPAS } from './duas-etapas.js';
+import { registrarAuditoria } from './auditoria.js';
 
 export const PAPEIS = {
   dono: { rotulo: 'Advogado(a) responsável', juridico: true, advogado: true, admin: true },
@@ -188,7 +190,10 @@ function validarFoto(valor) {
 export async function rotasAuth(req, res, caminho, corpo) {
   // o painel pergunta antes de mostrar o login: instalação sem escritório abre o passo a passo da primeira conta
   if (caminho === '/api/auth/estado' && req.method === 'GET') {
-    return [200, { primeira_conta: !(await existeEscritorio()), cadastro: await cadastroLiberado() }];
+    const primeira = !(await existeEscritorio());
+    // só interessa a quem vai criar o escritório; depois disso a resposta pública não muda
+    const pedeCodigo = primeira && !!String(process.env.RITO_SETUP_TOKEN || '').trim();
+    return [200, { primeira_conta: primeira, cadastro: await cadastroLiberado(), ...(pedeCodigo ? { pede_codigo: true } : {}) }];
   }
 
   if (caminho === '/api/auth/cadastro' && req.method === 'POST') {
@@ -228,6 +233,14 @@ export async function rotasAuth(req, res, caminho, corpo) {
       WHERE lower(u.email) = $1 AND u.ativo AND c.ativo`, [mail])).rows[0];
     const ok = await conferirSenha(senha, u?.senha_hash || await HASH_FALSO());
     if (!u || !ok) falha(401, 'E-mail ou senha incorretos.');
+    // segunda etapa: só depois da senha certa, com limite próprio (o código tem 6 dígitos)
+    if (u.totp_ativo_em) {
+      const codigo = typeof corpo.codigo === 'string' ? corpo.codigo.slice(0, 20) : '';
+      if (!codigo) falha(401, 'Digite o código do seu aplicativo autenticador.', { precisa_codigo: true });
+      if (excedeu(`duas-etapas:${u.id}`, 8, 15)) falha(429, 'Muitas tentativas. Espere alguns minutos e tente de novo.', { precisa_codigo: true });
+      if (!(await gastarCodigo(u.id, u.conta_id, codigo))) falha(401, 'Código incorreto ou já usado. Espere o próximo ou use um código de reserva.', { precisa_codigo: true });
+      limparTentativas(`duas-etapas:${u.id}`);
+    }
     limparTentativas(`login-email-ip:${mail}:${ipDe(req)}`);
     await criarSessao(res, u.id, req);
     u.cargo = await (await import('./cargos.js')).cargoDoUsuario(u);
@@ -296,7 +309,7 @@ export async function rotasConta(req, caminho, corpo, u) {
   }
 
   if (caminho === '/api/equipe' && req.method === 'GET') {
-    const equipe = (await query(`SELECT u.id, u.nome, u.email, u.papel, u.oab, u.ativo, u.ultimo_acesso, u.acesso_processos,
+    const equipe = (await query(`SELECT u.id, u.nome, u.email, u.papel, u.oab, u.ativo, u.ultimo_acesso, u.acesso_processos, u.totp_ativo_em IS NOT NULL AS duas_etapas,
         u.cargo_id, cg.nome AS cargo_nome, cg.cor AS cargo_cor,
         (SELECT count(*) FROM processo_acessos a WHERE a.usuario_id = u.id)::int AS processos_liberados
       FROM usuarios u LEFT JOIN cargos cg ON cg.id = u.cargo_id WHERE u.conta_id = $1 ORDER BY u.ativo DESC, u.nome`, [u.conta_id])).rows;
@@ -320,6 +333,49 @@ export async function rotasConta(req, caminho, corpo, u) {
   }
 
   let r;
+  // ---------- verificação em duas etapas (src/duas-etapas.js) ----------
+  if (caminho.startsWith('/api/eu/duas-etapas')) {
+    if (u.via_token) falha(403, 'Faça isso com login, não com token de API.');
+    if (caminho === '/api/eu/duas-etapas' && req.method === 'GET') {
+      const d = await linha('SELECT totp_ativo_em, cardinality(totp_reservas) AS reservas FROM usuarios WHERE id = $1', [u.id]);
+      return [200, { ligada: !!d.totp_ativo_em, desde: d.totp_ativo_em, reservas: d.totp_ativo_em ? d.reservas : 0 }];
+    }
+    const conferirSenhaAtual = async () => {
+      if (excedeu(`senha-atual:${u.id}`, 8, 15)) falha(429, 'Muitas tentativas. Espere alguns minutos.');
+      const a = await linha('SELECT senha_hash FROM usuarios WHERE id = $1', [u.id]);
+      if (!(await conferirSenha(typeof corpo.senha === 'string' ? corpo.senha : '', a.senha_hash))) falha(400, 'Senha incorreta.');
+    };
+    if (caminho === '/api/eu/duas-etapas/iniciar' && req.method === 'POST') {
+      await conferirSenhaAtual();
+      return [200, await iniciarDuasEtapas(u)];
+    }
+    if (caminho === '/api/eu/duas-etapas/confirmar' && req.method === 'POST') {
+      if (excedeu(`duas-etapas:${u.id}`, 8, 15)) falha(429, 'Muitas tentativas. Espere alguns minutos.');
+      const reservas = await transacao(() => confirmarDuasEtapas(u, corpo.codigo));
+      limparTentativas(`duas-etapas:${u.id}`);
+      await registrarAuditoria({ usuario: u, acao: 'duas_etapas.ligar', entidade: 'usuario', entidadeId: u.id, req });
+      return [200, { ligada: true, codigos_reserva: reservas }];
+    }
+    if (caminho === '/api/eu/duas-etapas/desligar' && req.method === 'POST') {
+      await conferirSenhaAtual();
+      if (excedeu(`duas-etapas:${u.id}`, 8, 15)) falha(429, 'Muitas tentativas. Espere alguns minutos.');
+      if (!(await gastarCodigo(u.id, u.conta_id, corpo.codigo))) falha(400, 'Código incorreto ou já usado.');
+      await query(`UPDATE usuarios SET ${SEM_DUAS_ETAPAS} WHERE id = $1`, [u.id]);
+      await registrarAuditoria({ usuario: u, acao: 'duas_etapas.desligar', entidade: 'usuario', entidadeId: u.id, req });
+      return [200, { ligada: false }];
+    }
+    return null;
+  }
+  // quem perdeu o celular e os códigos de reserva: o responsável destrava, e fica na auditoria
+  if ((r = caminho.match(/^\/api\/equipe\/(\d+)\/duas-etapas\/desligar$/)) && req.method === 'POST') {
+    exigirDono(u);
+    const alvo = await membro(Number(r[1]), u);
+    if (alvo.id === u.id) falha(400, 'Desligue a sua em Minha conta, com a senha e um código.');
+    await query(`UPDATE usuarios SET ${SEM_DUAS_ETAPAS} WHERE id = $1`, [alvo.id]);
+    await query('DELETE FROM sessoes WHERE usuario_id = $1', [alvo.id]);
+    await registrarAuditoria({ usuario: u, acao: 'duas_etapas.desligar', entidade: 'usuario', entidadeId: alvo.id, req, obrigatoria: true });
+    return [200, { ok: true }];
+  }
   // ---------- tokens de API pessoais (cada um gerencia os seus; com login, não com outro token) ----------
   if (caminho === '/api/tokens' || caminho.startsWith('/api/tokens/')) {
     if (u.via_token) falha(403, 'Gerencie os tokens com login, não com outro token.');

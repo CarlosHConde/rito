@@ -57,9 +57,13 @@ requisições.
 ### Conta
 | | |
 |---|---|
-| `GET /api/auth/estado` | `{ primeira_conta, cadastro }`: o painel mostra o passo a passo só enquanto não há escritório |
+| `GET /api/auth/estado` | `{ primeira_conta, cadastro }`: o painel mostra o passo a passo só enquanto não há escritório. Com `RITO_SETUP_TOKEN`, a primeira conta volta também `pede_codigo: true` |
 | `POST /api/auth/cadastro` | `{ escritorio, nome, email, senha, oab? }` cria o primeiro escritório e o dono, já logado (depois fecha) |
-| `POST /api/auth/entrar` | `{ email, senha }` |
+| `POST /api/auth/entrar` | `{ email, senha, codigo? }`. Com duas etapas ligadas e sem `codigo`, volta `precisa_codigo` |
+| `GET /api/eu/duas-etapas` · `POST …/iniciar` · `POST …/confirmar` · `POST …/desligar` | verificação em duas etapas (TOTP, RFC 6238), com 10 códigos de reserva. Desligar pede a senha e um código |
+| `POST /api/equipe/:id/duas-etapas/desligar` | o responsável destrava quem perdeu o celular (fica na auditoria). O próprio responsável usa `npm run duas-etapas:desligar -- email` no servidor |
+| `GET /api/eu/resumo` · `PUT /api/eu/resumo` · `POST /api/eu/resumo/testar` | resumo do dia por e-mail, sem nome de cliente nem número de processo. Precisa de `SMTP_*` no `.env` |
+| `GET /api/eu/agenda` · `POST` · `DELETE` | liga, troca ou desliga o endereço secreto da agenda; `GET /api/agenda/<segredo>.ics` é lido pelo Google Agenda, iPhone e Outlook |
 | `POST /api/auth/sair` | |
 | `GET /api/eu` | usuário, escritório e permissões |
 | `POST /api/eu/senha` | `{ atual, nova }` |
@@ -158,9 +162,19 @@ concordar em receber pelo WhatsApp).
 | `POST /api/prazos/:id/cumprir\|perdido\|reabrir` · `POST /api/prazos/:id/adiar` `{ vencimento, motivo }` · `GET .../historico` | |
 | `GET/POST /api/tarefas` · `PATCH /api/tarefas/:id` · `POST /api/tarefas/:id/concluir\|cancelar\|reabrir` | |
 | `GET/POST /api/leads` · `POST /api/leads/:id/assumir\|respondido\|arquivar\|cliente` | `cliente` transforma o lead em cliente |
+| `GET /api/crm?funil=pj\|pf&situacao=` | CRM: quadro do funil de empresas ou de pessoas, com resumo, conversão em 90 dias e contatos que ainda não entraram no funil |
+| `POST /api/crm/oportunidades` · `GET/PATCH/DELETE .../:id` | negociação, a partir de um contato (`lead_id`), de um cliente (`cliente_id`) ou do zero; apagar é só do dono (LGPD) |
+| `POST /api/crm/oportunidades/:id/etapa\|proxima-acao\|nota\|propostas\|ganhar\|perder\|reabrir` | a próxima ação é uma tarefa comum (Radar e Agenda); `ganhar` cria o cliente e, com `abrir_caso`, o caso; `perder` exige o motivo |
+| `PATCH /api/crm/propostas/:id` | edita o rascunho ou marca `enviada`, `aceita`, `recusada`. Valores e propostas: só advogado |
+| `GET /api/contratos?situacao=&lado=&cliente=` · `POST /api/contratos` | CLM: contratos do escritório e dos clientes, com resumo; `situacao=decidir` traz os que pedem renovar ou encerrar; criar a partir do CRM (`oportunidade_id`), como aditivo (`contrato_pai_id`) ou já assinado (`ja_assinado`, `assinado_em`) |
+| `GET/PATCH/DELETE /api/contratos/:id` | ficha completa; mudar os termos derruba a aprovação; só se apaga o que nunca foi assinado |
+| `POST /api/contratos/:id/minuta\|roteiro\|clausulas\|signatarios\|obrigacoes\|nota` | minuta no editor de peças, roteiro de risco, quem assina e o que cada parte cumpre |
+| `POST /api/contratos/:id/revisar\|aprovar\|assinar\|vigorar\|voltar\|documento\|renovar\|reajustar\|encerrar\|cancelar\|honorarios` | etapas do contrato; a aprovação vale para a versão lida da minuta; fim da vigência, reajuste e obrigações viram tarefas (Radar e Agenda) |
+| `PATCH/DELETE /api/contratos/clausulas\|signatarios\|obrigacoes/:id` · `POST .../obrigacoes/:id/cumprir` | itens do contrato; cumprir uma obrigação que se repete abre a próxima |
 | `POST /api/publico/contato/:contaId` | formulário da landing (sem login): vira lead do escritório. Exige `consentimento: true` (400 sem ele); o lead guarda `consentiu_em` e `politica_versao` |
 | `GET/POST /api/documentos-pendentes` · `POST .../:id/recebido\|cancelar\|reabrir\|cobrar` | `cobrar` devolve a mensagem pronta com todos os pendentes do cliente |
 | `GET/POST /api/clientes` · `GET/PATCH /api/clientes/:id` | listar com `?busca=`, `?situacao=ativos\|inativos\|todos` (ou `?inativos=1`); CPF/CNPJ validado; ficha traz processos, documentos e tarefas |
+| `POST /api/clientes/importar` | `{ texto, so_previa? }`: planilha em CSV, até 2.000 linhas. Pula CPF/CNPJ repetido, completa o zero perdido e diz o erro de cada linha; com `so_previa`, não grava nada |
 | `GET/POST /api/casos` · `GET/PATCH /api/casos/:id` · `POST /api/casos/:id/processos` · `DELETE /api/casos/:id/processos/:pid` | cliente → caso → processos; um processo pertence a um caso só (`mover: true` troca); ver: equipe jurídica, alterar: advogado; a lista de processos respeita o acesso restrito (#58) |
 | `GET/POST /api/categorias-profissionais` · `PATCH .../:id` · `GET /api/equipe/faturamento` · `PATCH /api/equipe/:id/faturamento` | categorias customizáveis (cargo e nível) e, por pessoa, categoria e permissões extras (`aprovar_horas`, `aprovar_horas_todos`, `faturar`, `gerir_cobranca`; só o dono concede) (#58) |
 | `GET/POST /api/tabelas-honorarios` · `GET/PATCH .../:id` · `PUT .../:id/itens` | tabelas de honorários com vigência e valor da hora por categoria; uma é a padrão do escritório (#58) |
@@ -869,7 +883,7 @@ e invalidação imediata em qualquer escrita da conta. O cache fica na memória 
 - Documentos **enviados** ao cliente e não abertos (entra quando o módulo de documentos for portado).
 - WhatsApp: mídia (áudio, foto, documento) só aparece como "mensagem sem texto"; aviso automático ao cliente quando
   chega novidade (hoje o advogado gera o resumo e envia).
-- Envio de e-mail (recuperação de senha, confirmação de cadastro, resumo diário) e 2FA.
+- Recuperação de senha e confirmação de cadastro por e-mail.
 - Captcha no formulário público de contato (hoje: limite por IP e campo-armadilha).
 
 

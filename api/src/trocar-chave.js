@@ -54,6 +54,12 @@ const ONDE = [
       return query(`UPDATE credenciais_mni SET ${cols.map((c, i) => `${c} = $${i + 2}`).join(', ')} WHERE id = $1`, [r.id, ...cols.map((c) => novos[c])]);
     },
   },
+  {
+    nome: 'Verificação em duas etapas',
+    ler: () => linhas('SELECT id, conta_id, totp_segredo FROM usuarios WHERE conta_id = conta_atual() AND totp_segredo IS NOT NULL'),
+    campos: (r) => [['totp_segredo', r.totp_segredo, CONTEXTO.totp(r.conta_id, r.id)]],
+    gravar: (r, novos) => query('UPDATE usuarios SET totp_segredo = $2 WHERE id = $1', [r.id, novos.totp_segredo]),
+  },
 ];
 
 /**

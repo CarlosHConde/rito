@@ -50,6 +50,10 @@ import { rotasAtendimentoWhatsapp } from './src/rotas-atendimento-whatsapp.js';
 import { rotasPecas, ARQUIVO } from './src/pecas.js';
 import { rotasLegislacao } from './src/legislacao.js';
 import { rotasCasos } from './src/rotas-casos.js';
+import { rotasCrm } from './src/rotas-crm.js';
+import { rotasContratos } from './src/rotas-contratos.js';
+import { rotaAgendaAssinada, rotasAgendaAssinada } from './src/agenda-assinada.js';
+import { iniciarResumoDiario, rotasResumoDiario } from './src/resumo-diario.js';
 import { rotasCobranca } from './src/rotas-cobranca.js';
 import { rotasApontamentos } from './src/rotas-apontamentos.js';
 import { rotasFaturas } from './src/rotas-faturas.js';
@@ -76,7 +80,7 @@ function enviarHud(res, arquivo = 'index.html') {
   fs.createReadStream(path.join(PASTA, 'hud', arquivo)).on('error', () => res.destroy()).pipe(res);
 }
 
-const ROTAS_LOGADO = [rotasCargos, rotasNumeros, rotasChat, rotasCronograma, rotasNotificacoes, rotasSite, rotasCerebro, rotasAutos, rotasAcervo, rotasPeticoes, rotasMeta, rotasConta, rotasIntegracoes, rotasRadar, rotasJurimetria, rotasRelatorios, rotasIntimacoes, rotasSecretaria, rotasConexoes, rotasTriagem, rotasAtendimentoWhatsapp, rotasWhatsapp, rotasConsultas, rotasWebhooks, rotasMni, rotasColetor, rotasHonorarios, rotasDocumentos, rotasAuditoria, rotasLgpd, rotasCasos, rotasCobranca, rotasApontamentos, rotasDespesas, rotasCatalogos, rotasFaturas, rotasPecas, rotasLegislacao, rotasEquipes, rotasProcessos, rotasEscritorio, rotasAjustes];
+const ROTAS_LOGADO = [rotasCargos, rotasNumeros, rotasChat, rotasCronograma, rotasNotificacoes, rotasSite, rotasCerebro, rotasAutos, rotasAcervo, rotasPeticoes, rotasMeta, rotasConta, rotasResumoDiario, rotasAgendaAssinada, rotasIntegracoes, rotasRadar, rotasJurimetria, rotasRelatorios, rotasIntimacoes, rotasSecretaria, rotasConexoes, rotasTriagem, rotasAtendimentoWhatsapp, rotasWhatsapp, rotasConsultas, rotasWebhooks, rotasMni, rotasColetor, rotasHonorarios, rotasDocumentos, rotasAuditoria, rotasLgpd, rotasCasos, rotasCrm, rotasContratos, rotasCobranca, rotasApontamentos, rotasDespesas, rotasCatalogos, rotasFaturas, rotasPecas, rotasLegislacao, rotasEquipes, rotasProcessos, rotasEscritorio, rotasAjustes];
 
 const LIMITE_UPLOAD_JSON = 8 * 1024 * 1024;
 // petição com anexos: até 15 MB de PDF (≈ 20 MB em base64), ver src/rotas-peticoes.js
@@ -205,6 +209,8 @@ export async function tratar(req, res) {
     if (await rotaWebhookMeta(req, res, caminho, url)) return;
     // site do escritório (a landing): textos e fotos, só leitura e públicos por natureza
     if (await rotaSitePublico(req, res, caminho)) return;
+    // agenda assinada no celular (sem login; segredo no endereço)
+    if (await rotaAgendaAssinada(req, res, caminho)) return;
     // proteção contra envio de formulário de outro site (CSRF): escrita só com JSON
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !String(req.headers['content-type'] || '').startsWith('application/json')) {
       return enviar(res, 415, { erro: 'Envie os dados como JSON (Content-Type: application/json).' });
@@ -216,6 +222,7 @@ export async function tratar(req, res) {
       || (/^\/api\/pecas(\/\d+|\/modelos|\/modelos\/importar)?$/.test(caminho) && (req.method === 'POST' || req.method === 'PUT'))
       || (MIDIA_WA.test(caminho) && req.method === 'POST')
       || (caminho === '/api/acervo' && req.method === 'POST')
+      || (caminho === '/api/clientes/importar' && req.method === 'POST') // planilha de até 2.000 clientes
       || (/^\/api\/site\/fotos\/[a-z0-9-]{1,20}$/.test(caminho) && req.method === 'PUT') // foto da landing (até 3 MB)
       || (PETICAO_NOVA.test(caminho) && req.method === 'POST')
       || (PETICAO_EDITAR.test(caminho) && req.method === 'PATCH')
@@ -421,5 +428,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   iniciarWhatsapp(receber).catch((e) => console.error('WhatsApp:', e.message));
   iniciarSecretaria();
   iniciarWebhooks();
+  iniciarResumoDiario();
   encerrarColetasInterrompidas().catch((e) => console.error('Coletas:', e.message));
 }

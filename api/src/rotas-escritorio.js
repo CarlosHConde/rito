@@ -8,6 +8,7 @@ import { calendarioDoTribunal, anosDoPrazo, avisosDoCalendario } from './calenda
 import { lerAjustes } from './ajustes.js';
 import { equipeDoPedido } from './rotas-equipes.js';
 import { exigirFaturar } from './rotas-cobranca.js';
+import { importarClientes } from './clientes-importar.js';
 
 // ---------- CPF / CNPJ ----------
 function cpfValido(c) {
@@ -120,6 +121,7 @@ export async function rotasEscritorio(req, caminho, corpo, u, params) {
     for (const c of lista) if (c.a_receber_centavos != null) c.a_receber_centavos = Number(c.a_receber_centavos);
     return [200, { clientes: lista }];
   }
+  if (caminho === '/api/clientes/importar' && m === 'POST') return importarClientes(req, corpo, u, { lerCliente: (c) => corpoCliente(c, u) });
   if (caminho === '/api/clientes' && m === 'POST') {
     const c = await corpoCliente(corpo, u);
     const chaves = Object.keys(c);

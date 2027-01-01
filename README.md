@@ -171,7 +171,8 @@ escreve melhor. A IA de cada escritório se escolhe em **Configurações › Wha
 
 ## Instalação no servidor
 
-O passo a passo completo está no **[INSTALAR.md](./INSTALAR.md)**:
+Com Docker, siga o **[INSTALAR-DOCKER.md](./INSTALAR-DOCKER.md)**. Sem Docker, o passo a passo completo está no
+**[INSTALAR.md](./INSTALAR.md)**:
 
 1. **Servidor:** uma VPS com Node.js 24+ e PostgreSQL 15+.
 2. **Banco:** um usuário dono do banco e o papel `rito_app`, que separa os escritórios.

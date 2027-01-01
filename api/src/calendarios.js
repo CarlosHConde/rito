@@ -53,6 +53,10 @@ export const anosDoPrazo = (inicio, dias) => {
   return r;
 };
 
+// calendário montado só com os feriados de lei porque o tribunal ainda não publicou o ato do ano: o advogado precisa saber.
+// Quando o ato sair, ele entra por migração e a linha sai daqui.
+const SEM_ATO_DO_ANO = new Set(['trf1:2027']);
+
 // o que mostrar ao advogado sobre a fonte do calendário usada no cálculo
 export function avisosDoCalendario(cal, tribunal, inicio, vencimento) {
   if (!tribunal) return ['Tribunal não informado: a contagem usou só os feriados nacionais e os cadastrados pelo escritório.'];
@@ -61,6 +65,7 @@ export function avisosDoCalendario(cal, tribunal, inicio, vencimento) {
   const avisos = [];
   const anoFim = Number(String(vencimento).slice(0, 4));
   for (let a = Number(String(inicio).slice(0, 4)); a <= anoFim; a++) {
+    if (SEM_ATO_DO_ANO.has(`${cal.tribunal}:${a}`)) avisos.push(`O ${nome} ainda não tinha publicado o calendário de ${a}: a contagem usou os feriados fixados em lei. Confira no tribunal se há outro dia sem expediente.`);
     if (!cal.anos.has(a)) avisos.push(`Sem calendário do ${nome} para ${a}: nesse ano a contagem usou só os feriados nacionais.`);
   }
   const pontos = [...cal.mapa].filter(([d, v]) => v.tipo === 'ponto_facultativo' && d > inicio && d <= vencimento);

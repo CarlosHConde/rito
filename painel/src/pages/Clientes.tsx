@@ -1,16 +1,17 @@
 // Clientes: tabela com busca, filtros e paginação; cada cliente abre a própria página.
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
-  Archive, ArrowLeft, ArrowRight, Briefcase, Building2, CalendarClock, Check, Download, FileText, FolderOpen,
+  Archive, ArrowLeft, ArrowRight, Briefcase, Building2, CalendarClock, Check, Download, FileText, FileUp, FolderOpen,
   Mail, MapPin, Megaphone, MessageCircle, Pencil, Phone, Plus, Receipt, RotateCcw, ShieldAlert, UserCheck, UserPlus, Users, UserX,
 } from 'lucide-react';
 import {
-  clientesApi, ErroApi, honorariosApi, leadsApi, lgpdApi, prazosApi,
+  cargoPode, clientesApi, ErroApi, honorariosApi, leadsApi, lgpdApi, prazosApi,
   type Cliente, type FichaCliente, type Honorario, type Lead, type Prazo, type SessaoRito,
 } from '../lib/api';
 import { documentoValido, emailValido, limparDocumento, mascaraCpfCnpj } from '../lib/documento';
 import { formatarCpfCnpj, hojeIso } from '../lib/format';
 import { podeFaturar } from '../lib/api-faturamento';
+import { ImportarClientes } from '../components/ImportarClientes';
 import { CasosDoCliente } from '../components/CasosDoCliente';
 import { CampanhasMeta } from '../components/CampanhasMeta';
 import { PaginaDocumentos } from './Documentos';
@@ -48,6 +49,7 @@ export function PaginaClientes({ sessao, onAtualizarResumo, onAbrirCaso, cliente
   const [segmento, setSegmento] = useState<'todos' | 'atrasados' | 'receber' | 'sem-processo' | 'novos'>('todos');
   const [aberto, setAberto] = useState<number | null>(clienteInicial ?? null);
   const [form, setForm] = useState<Cliente | 'novo' | null>(null);
+  const [importar, setImportar] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
@@ -178,7 +180,9 @@ export function PaginaClientes({ sessao, onAtualizarResumo, onAbrirCaso, cliente
     <Pagina>
       <Topo
         titulo={({ clientes: 'Clientes', contatos: 'Contatos', documentos: 'Documentos', campanhas: 'Campanhas' } as const)[aba]}
-        acoes={aba === 'clientes' ? <button type="button" className="sl-btn-escuro" onClick={() => setForm('novo')}><Plus className="w-4 h-4" /> Novo cliente</button> : undefined}
+        acoes={aba === 'clientes' ? <>
+          {cargoPode(sessao, 'clientes', 'criar') && <button type="button" className="sl-btn-claro" onClick={() => setImportar(true)}><FileUp className="w-4 h-4" /> Importar</button>}
+          <button type="button" className="sl-btn-escuro" onClick={() => setForm('novo')}><Plus className="w-4 h-4" /> Novo cliente</button></> : undefined}
       />
 
       {aviso && <div className="k-aviso" data-tom="ok"><Check className="w-4 h-4 mt-0.5" />{aviso}</div>}
@@ -256,6 +260,7 @@ export function PaginaClientes({ sessao, onAtualizarResumo, onAbrirCaso, cliente
 
       {aba === 'campanhas' && <Grupo icone={Megaphone} titulo="Anúncios da Meta"><div className="k-tabela-caixa p-5"><CampanhasMeta /></div></Grupo>}
 
+      {importar && <ImportarClientes onFechar={() => setImportar(false)} onImportado={(n) => { setImportar(false); setAviso(`${n} ${n === 1 ? 'cliente importado' : 'clientes importados'}.`); void carregar(); }} />}
       {form && (
         <FormCliente
           cliente={form === 'novo' ? null : form}

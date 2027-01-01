@@ -4,6 +4,7 @@
 // Campos: escritorio.nome · escritorio.cidade · data · data_extenso · advogado.nome · advogado.oab
 //         cliente.nome · cliente.documento · cliente.endereco · cliente.qualificacao
 //         processo.numero · processo.vara · processo.classe · processo.tribunal · parte_contraria · valor_causa
+//         só em minuta criada na tela Contratos: contraparte.nome · contraparte.documento · contrato.objeto · contrato.valor · contrato.vigencia
 
 const t = (x, extra = {}) => ({ x, ...extra });
 const p = (...c) => ({ t: 'p', c: c.map((x) => (typeof x === 'string' ? t(x) : x)) });
@@ -12,6 +13,8 @@ const titulo = (x, nivel = 1) => ({ t: 'titulo', nivel, c: [t(x)] });
 const lista = (ordenada, ...itens) => ({ t: 'lista', ordenada, itens: itens.map((x) => [t(x)]) });
 const citacao = (x) => ({ t: 'citacao', c: [t(x)] });
 const vazio = () => p('');
+// cláusula de contrato: negrito, sem entrar na numeração automática de títulos da peça
+const clausula = (x) => ({ ...p(t(x.toUpperCase(), { n: true })), alinhar: 'esquerda', semRecuo: true });
 
 const ENDERECAMENTO = (destino) => ({ t: 'p', c: [t(destino, { n: true })], alinhar: 'esquerda', semRecuo: true });
 const FECHO = [
@@ -249,6 +252,80 @@ export const MODELOS_PADRAO = [
       pAlinhado('direita', '{{escritorio.cidade}}, {{data_extenso}}.'),
       vazio(), vazio(),
       pAlinhado('centro', '{{advogado.nome}}\nOAB {{advogado.oab}}'),
+    ] },
+  },
+
+  // ---------- contratos (a tela Contratos cria a minuta a partir daqui) ----------
+  {
+    id: 'padrao:contrato_honorarios', nome: 'Contrato de honorários advocatícios', tipo: 'contrato',
+    descricao: 'Escrito e assinado, é título executivo (Lei 8.906/1994, art. 24). Ajuste o objeto, o valor e os limites da atuação.',
+    conteudo: { versao: 1, blocos: [
+      pAlinhado('centro', t('CONTRATO DE PRESTAÇÃO DE SERVIÇOS ADVOCATÍCIOS', { n: true })),
+      vazio(),
+      p(t('CONTRATANTE: ', { n: true }), '{{cliente.qualificacao}}.'),
+      p(t('CONTRATADO(A): ', { n: true }), '{{escritorio.nome}}, neste ato por {{advogado.nome}}, advogado(a) inscrito(a) na OAB sob o nº {{advogado.oab}}.'),
+      clausula('Cláusula 1ª. Objeto'),
+      p('O(A) CONTRATADO(A) prestará os seguintes serviços advocatícios: {{contrato.objeto}}.'),
+      p('Estão incluídos [atos e instâncias]. Serviço que não esteja descrito nesta cláusula depende de novo ajuste por escrito.'),
+      clausula('Cláusula 2ª. Honorários'),
+      p('Pelos serviços, o(a) CONTRATANTE pagará {{contrato.valor}}, [forma de pagamento e vencimento].'),
+      p('[Se houver êxito: o percentual incide sobre (base de cálculo) e é devido quando (momento), observado o limite do Código de Ética e Disciplina da OAB, art. 50.]'),
+      p('Os honorários de sucumbência pertencem ao(à) CONTRATADO(A) e não se compensam com os contratados, salvo ajuste escrito em contrário.'),
+      p('O atraso sujeita o valor devido a correção monetária, juros de [percentual] ao mês e multa de [percentual].'),
+      clausula('Cláusula 3ª. Custas e despesas'),
+      p('Custas, emolumentos, perícias, taxas e deslocamentos correm por conta do(a) CONTRATANTE, com prestação de contas. Despesa acima de R$ [valor] depende de autorização prévia.'),
+      clausula('Cláusula 4ª. Deveres das partes'),
+      p('O(A) CONTRATADO(A) atuará com zelo e manterá o(a) CONTRATANTE informado(a) do andamento. A obrigação é de meio, não de resultado.'),
+      p('O(A) CONTRATANTE fornecerá documentos e informações verdadeiros e completos nos prazos pedidos e manterá seus contatos atualizados.'),
+      clausula('Cláusula 5ª. Sigilo e dados pessoais'),
+      p('As informações recebidas são protegidas pelo sigilo profissional. Os dados pessoais serão tratados para executar este contrato, cumprir obrigação legal e exercer direitos em processo, nos termos da Lei nº 13.709/2018.'),
+      clausula('Cláusula 6ª. Vigência e encerramento'),
+      p('Este contrato vigora {{contrato.vigencia}}.'),
+      p('Qualquer das partes pode encerrá-lo por escrito, com aviso de [número] dias. São devidos os honorários pelos serviços já prestados e, se houver êxito, a parcela proporcional à atuação.'),
+      clausula('Cláusula 7ª. Foro'),
+      p('Fica eleito o foro da Comarca de {{escritorio.cidade}} [confirmar: se houver relação de consumo ou parte vulnerável, avaliar o foro do domicílio do(a) CONTRATANTE].'),
+      vazio(),
+      pAlinhado('direita', '{{escritorio.cidade}}, {{data_extenso}}.'),
+      vazio(), vazio(),
+      pAlinhado('centro', '______________________________________\n{{cliente.nome}}\nCONTRATANTE'),
+      vazio(),
+      pAlinhado('centro', '______________________________________\n{{advogado.nome}}\nOAB {{advogado.oab}}\nCONTRATADO(A)'),
+    ] },
+  },
+  {
+    // estrutura adaptada do modelo de NDA recíproco de "contratos-playbook" (Nei Maciel, MIT, ver CREDITOS.md)
+    id: 'padrao:confidencialidade', nome: 'Acordo de confidencialidade recíproco (NDA)', tipo: 'contrato',
+    descricao: 'Para conversar sobre tecnologia, parceria ou negócio antes do contrato definitivo.',
+    conteudo: { versao: 1, blocos: [
+      pAlinhado('centro', t('ACORDO DE CONFIDENCIALIDADE', { n: true })),
+      vazio(),
+      p(t('PARTE A: ', { n: true }), '{{cliente.qualificacao}}.'),
+      p(t('PARTE B: ', { n: true }), '{{contraparte.nome}}, inscrita sob o nº {{contraparte.documento}}, [qualificação e endereço].'),
+      clausula('Cláusula 1ª. Finalidade'),
+      p('As partes trocarão informações para {{contrato.objeto}} (a "Finalidade").'),
+      clausula('Cláusula 2ª. Informação confidencial'),
+      p('É confidencial toda informação não pública revelada por uma parte à outra para a Finalidade, em qualquer meio, esteja ou não marcada como tal.'),
+      p('Não é confidencial a informação que, comprovadamente:'),
+      lista(true, 'já era pública ou se tornou pública sem descumprimento deste acordo;', 'já era conhecida licitamente por quem a recebeu;', 'foi desenvolvida de forma independente;', 'foi recebida de terceiro que não devia sigilo.'),
+      clausula('Cláusula 3ª. Deveres de quem recebe'),
+      lista(true, 'usar a informação somente para a Finalidade;', 'protegê-la com o mesmo cuidado que dedica às próprias informações, e nunca menos que o razoável;', 'limitar o acesso a quem precise dela e esteja sujeito a dever equivalente de sigilo.'),
+      p('Se uma ordem judicial ou legal exigir a revelação, a parte avisará a outra antes, quando permitido, e revelará apenas o exigido.'),
+      clausula('Cláusula 4ª. Propriedade intelectual'),
+      p('Este acordo não transfere nem licencia direito de propriedade intelectual e não obriga as partes a contratar. [Se houver matéria patenteável: a revelação sob este acordo não torna a informação pública; definir quem fará o depósito do pedido.]'),
+      clausula('Cláusula 5ª. Prazo'),
+      p('Este acordo vigora {{contrato.vigencia}}. O dever de sigilo permanece por [número] anos após o término e, quanto a segredo de negócio, enquanto ele se mantiver.'),
+      clausula('Cláusula 6ª. Devolução'),
+      p('A pedido, quem recebeu devolverá ou destruirá as informações e confirmará por escrito, salvo a cópia que a lei mandar guardar.'),
+      clausula('Cláusula 7ª. Descumprimento'),
+      p('O descumprimento sujeita a parte a perdas e danos e às medidas urgentes cabíveis, sem prejuízo da proteção legal contra a concorrência desleal (Lei nº 9.279/1996, art. 195, XI e XII).'),
+      clausula('Cláusula 8ª. Foro'),
+      p('Fica eleito o foro da Comarca de {{escritorio.cidade}}.'),
+      vazio(),
+      pAlinhado('direita', '{{escritorio.cidade}}, {{data_extenso}}.'),
+      vazio(), vazio(),
+      pAlinhado('centro', '______________________________________\n{{cliente.nome}}'),
+      vazio(),
+      pAlinhado('centro', '______________________________________\n{{contraparte.nome}}'),
     ] },
   },
 ];
