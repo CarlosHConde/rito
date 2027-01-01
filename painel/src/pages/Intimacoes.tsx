@@ -606,7 +606,7 @@ function ModalPrazo({
 }) {
   const sug = detalhe.prazo_sugerido;
   const [descricao, setDescricao] = useState(sug?.descricao ?? '');
-  const [dias, setDias] = useState(String(sug?.dias ?? 15));
+  const [dias, setDias] = useState(String(sug?.dias ?? 5));
   const [uteis, setUteis] = useState(sug?.dias_uteis ?? true);
   const [inicio, setInicio] = useState(sug?.inicio?.slice(0, 10) ?? detalhe.intimacao.data_publicacao?.slice(0, 10) ?? '');
   const [responsavel, setResponsavel] = useState('');

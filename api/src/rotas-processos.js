@@ -5,7 +5,7 @@ import { falha, texto, inteiro, opcao, booleano, data, ErroHttp } from './http.j
 import { ehJuridico, exigirJuridico, exigirAdvogado, exigirMembro } from './auth.js';
 import { lerNumeroCnj, SEGMENTOS } from './cnj.js';
 import { sincronizarEmSegundoPlano, sincronizando, estadoMonitor } from './monitor.js';
-import { sugerirPrazo, classificar } from './movimentos.js';
+import { sugerirPrazo, prazoGeral, classificar } from './movimentos.js';
 import { calcularVencimento } from './datas.js';
 import { calendarioDoTribunal, anosDoPrazo, avisosDoCalendario } from './calendarios.js';
 import { lerAjustes } from './ajustes.js';
@@ -365,7 +365,7 @@ export async function rotasProcessos(req, caminho, corpo, u, params) {
         to_char(m.data_hora AT TIME ZONE $2, 'YYYY-MM-DD') AS dia_local
       FROM movimentacoes m JOIN processos p ON p.id = m.processo_id WHERE m.id = $1`, [Number(r[1]), FUSO]);
     if (!mv) falha(404, 'Movimentação não encontrada.');
-    const sugestao = sugerirPrazo(mv, { segmento: mv.segmento, grau: mv.grau || mv.grau_processo }) || { dias: 15, dias_uteis: true, descricao: mv.nome };
+    const sugestao = sugerirPrazo(mv, { segmento: mv.segmento, grau: mv.grau || mv.grau_processo }) || prazoGeral(mv.nome, { segmento: mv.segmento });
     const dias = inteiro(corpo.dias, { campo: 'dias', max: 3650 }) ?? sugestao.dias;
     const uteis = booleano(corpo.dias_uteis, sugestao.dias_uteis);
     // início padrão: dia da movimentação no horário de Brasília
