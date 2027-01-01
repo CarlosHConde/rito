@@ -3,7 +3,7 @@ import { linha, linhas, query, transacao } from './db.js';
 import { falha, texto, inteiro, booleano, data } from './http.js';
 import { exigirJuridico, exigirAdvogado, exigirMembro } from './auth.js';
 import { soDigitos, lerNumeroCnj } from './cnj.js';
-import { sugerirPrazo } from './movimentos.js';
+import { sugerirPrazo, prazoGeral } from './movimentos.js';
 import { calcularVencimento } from './datas.js';
 import { calendarioDoTribunal, anosDoPrazo, avisosDoCalendario } from './calendarios.js';
 import { lerAjustes } from './ajustes.js';
@@ -30,7 +30,7 @@ export function sugerirPrazoIntimacao(i) {
   const ctx = { segmento: cnj.segmento, grau: /juizado/i.test(i.nome_orgao || '') ? 'JE' : null };
   return sugerirPrazo({ nome: i.tipo_documento || '' }, ctx)
     || sugerirPrazo({ nome: i.tipo_comunicacao || '' }, ctx)
-    || { dias: cnj.segmento === 5 ? 8 : 15, dias_uteis: true, descricao: `Manifestação (${i.tipo_documento || i.tipo_comunicacao || 'intimação'})`, base: 'Prazo comum; confira o ato' };
+    || prazoGeral(`Manifestação (${i.tipo_documento || i.tipo_comunicacao || 'intimação'})`, ctx);
 }
 
 const AVISO_REPUBLICACAO = 'Publicação anterior localizada neste processo — confira nos autos se o prazo fatal já começou a correr desde a 1ª disponibilização.';

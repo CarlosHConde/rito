@@ -39,19 +39,27 @@ export function classificar(m) {
   return { relevante: false, tipo: null };
 }
 
+// Prazo geral: sem prazo na lei nem fixado pelo juiz, a parte tem 5 dias (CPC, art. 218, § 3º), contados em dias úteis
+// (art. 219, que trata da contagem, não da quantidade). É o padrão de todo ato sem regra própria aqui: se o ato ou a lei
+// der mais tempo (ex.: 15 dias para contrarrazões), o advogado aumenta; sugerir a mais poderia custar o prazo.
+export function prazoGeral(descricao, { segmento, extra = '' } = {}) {
+  const sub = segmento === 5 ? ' (CLT, art. 769: CPC aplicado de forma subsidiária)' : '';
+  return { dias: 5, dias_uteis: true, descricao,
+    base: `CPC, art. 218, § 3º: 5 dias quando não há prazo fixado${sub}${extra}. Confira o ato: a lei ou o juiz pode ter fixado outro prazo, ou pode ser só aviso de audiência ou de data.` };
+}
+
 // Prazo sugerido para a movimentação. segmento = J do número CNJ; grau = 'JE' nos juizados especiais.
 export function sugerirPrazo(m, { segmento, grau } = {}) {
   const { tipo } = classificar(m);
   if (!['intimacao', 'citacao', 'sentenca', 'acordao', 'decisao', 'despacho'].includes(tipo)) return null;
   const juizado = grau === 'JE'; // DataJud: JE = juizado especial (1º grau)
-  const cincoDias = (descricao, extra = '') => ({ dias: 5, dias_uteis: true, descricao,
-    base: `CPC, art. 218, § 3º: 5 dias quando não há prazo fixado${extra}. Confira o ato: pode ser só aviso de audiência ou de data.` });
+  const cincoDias = (descricao, extra = '') => prazoGeral(descricao, { segmento, extra });
   if (segmento === 5) {
     // Justiça do Trabalho: 8 dias só para recorrer; notificação/intimação costuma ser aviso de audiência ou ato simples
     if (['sentenca', 'acordao', 'decisao'].includes(tipo)) {
       return { dias: 8, dias_uteis: true, descricao: `Recurso (${m.nome})`, base: 'CLT, art. 775 e art. 895/897: 8 dias para recorrer' };
     }
-    return cincoDias(`Manifestação (${m.nome})`, ' (CLT, art. 769: CPC aplicado de forma subsidiária)');
+    return cincoDias(`Manifestação (${m.nome})`);
   }
   if (tipo === 'despacho') return cincoDias('Manifestação sobre o despacho');
   if (juizado && tipo === 'sentenca') {
@@ -65,5 +73,8 @@ export function sugerirPrazo(m, { segmento, grau } = {}) {
   }
   if (tipo === 'sentenca') return { dias: 15, dias_uteis: true, descricao: 'Apelação', base: 'CPC, art. 1.003, § 5º: 15 dias' };
   if (tipo === 'decisao') return { dias: 15, dias_uteis: true, descricao: 'Agravo de instrumento (se cabível)', base: 'CPC, art. 1.003, § 5º: 15 dias' };
-  return { dias: 15, dias_uteis: true, descricao: `Manifestação (${m.nome})`, base: 'CPC, art. 219: prazo comum de 15 dias; confira o ato' };
+  if (tipo === 'acordao') {
+    return { dias: 15, dias_uteis: true, descricao: `Recurso (${m.nome})`, base: 'CPC, art. 1.003, § 5º: 15 dias para recorrer; embargos de declaração, 5 dias (art. 1.023)' };
+  }
+  return cincoDias(`Manifestação (${m.nome})`); // intimação sem prazo próprio
 }

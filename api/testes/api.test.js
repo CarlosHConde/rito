@@ -303,7 +303,7 @@ test('rotina: nova intimação aparece; repetida não duplica', async () => {
   const lista = (await A('GET', `/api/processos/${ctx.processo}/movimentacoes`)).corpo.movimentacoes;
   const intim = lista.find((m) => m.nome === 'Intimação' && m.nova && m.codigo === 12263 && m.data_hora > '2026');
   assert.ok(intim, 'a intimação nova está na lista');
-  assert.equal(intim.prazo_sugerido.dias, 15);
+  assert.equal(intim.prazo_sugerido.dias, 5); // intimação sem prazo próprio: CPC, art. 218, § 3º
   ctx.intimacao = intim.id;
   // de novo: nada novo
   await comoDono(`UPDATE processos SET proxima_sincronizacao = now() - interval '1 minute'`);
@@ -341,7 +341,8 @@ test('botão Atualizar com o DataJud falhando não dispara o alerta de falhas', 
 test('criar prazo a partir da intimação', async () => {
   const r = await A('POST', `/api/movimentacoes/${ctx.intimacao}/prazo`, {});
   assert.equal(r.status, 201, JSON.stringify(r.corpo));
-  assert.equal(r.corpo.prazo.dias, 15);
+  assert.equal(r.corpo.prazo.dias, 5);
+  assert.match(r.corpo.base_sugerida, /art\. 218, § 3º/);
   assert.equal(r.corpo.prazo.dias_uteis, true);
   assert.ok(r.corpo.prazo.vencimento > r.corpo.prazo.inicio);
   ctx.prazoIntimacao = r.corpo.prazo.id;

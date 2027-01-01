@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { lerNumeroCnj, indiceDataJud, digitoVerificador } from '../src/cnj.js';
 import { calcularVencimento, feriadosNacionais, motivoNaoUtil } from '../src/datas.js';
-import { classificar, sugerirPrazo, impressao } from '../src/movimentos.js';
+import { classificar, sugerirPrazo, prazoGeral, impressao } from '../src/movimentos.js';
 import { ordenarRadar, classificarItem } from '../src/urgencia.js';
 import { normalizar } from '../src/datajud.js';
 import { fusoDaUF, fusoValido, ufValida, UFS, FUSO_PADRAO } from '../src/fusos.js';
@@ -55,7 +55,7 @@ test('movimentação: relevância e prazo sugerido', () => {
   assert.equal(classificar({ nome: 'Audiência', complementos: [{ nome: 'designada' }] }).relevante, true);
   assert.equal(classificar({ nome: 'Audiência', complementos: [{ nome: 'realizada' }] }).relevante, false);
   assert.equal(classificar({ nome: 'Trânsito em julgado' }).tipo, 'transito');
-  assert.equal(sugerirPrazo({ nome: 'Intimação' }, { segmento: 8 }).dias, 15);
+  assert.equal(sugerirPrazo({ nome: 'Intimação' }, { segmento: 8 }).dias, 5);
   assert.equal(sugerirPrazo({ nome: 'Intimação' }, { segmento: 5 }).dias, 5);
   assert.equal(sugerirPrazo({ nome: 'Sentença' }, { segmento: 5 }).dias, 8);
   assert.equal(sugerirPrazo({ nome: 'Julgamento' }, { segmento: 4, grau: 'JE' }).dias, 10);
@@ -63,6 +63,26 @@ test('movimentação: relevância e prazo sugerido', () => {
   const a = { grau: 'G1', data_hora: '2026-01-01T10:00:00.000Z', codigo: 1, nome: 'X', complementos: [{ codigo: 1, valor: 2, nome: 'a' }] };
   assert.equal(impressao(a), impressao({ ...a }));
   assert.notEqual(impressao(a), impressao({ ...a, nome: 'Y' }));
+});
+
+test('prazo sugerido: sem prazo na lei nem do juiz são 5 dias (CPC, art. 218, § 3º), nunca 15', () => {
+  // o art. 219 só diz que a contagem é em dias úteis; "prazo comum de 15 dias" não existe e fazia perder o prazo
+  for (const nome of ['Intimação', 'Publicação', 'Disponibilização no Diário da Justiça Eletrônico', 'Despacho']) {
+    for (const ctx of [{ segmento: 8 }, { segmento: 4 }, { segmento: 8, grau: 'JE' }, { segmento: 5 }]) {
+      const s = sugerirPrazo({ nome }, ctx);
+      assert.equal(s.dias, 5, `${nome} ${JSON.stringify(ctx)}`);
+      assert.equal(s.dias_uteis, true);
+      assert.match(s.base, /art\. 218, § 3º/);
+    }
+  }
+  // prazos com regra própria continuam
+  for (const [nome, dias] of [['Citação', 15], ['Sentença', 15], ['Decisão', 15], ['Acórdão', 15]]) {
+    const s = sugerirPrazo({ nome }, { segmento: 8 });
+    assert.equal(s.dias, dias, nome);
+    assert.doesNotMatch(s.base, /art\. 219/);
+  }
+  assert.match(sugerirPrazo({ nome: 'Acórdão' }, { segmento: 8 }).base, /embargos de declaração, 5 dias/);
+  assert.match(prazoGeral('X', { segmento: 5 }).base, /CLT, art\. 769/);
 });
 
 test('urgência: níveis e ordem do Radar', () => {
@@ -136,6 +156,10 @@ test('DJEN: data de publicação e prazo sugerido da intimação', async () => {
   assert.equal(sugerirPrazoIntimacao({ numero_limpo: '00000025420268190001', tipo_comunicacao: 'Intimação', tipo_documento: 'Decisão', nome_orgao: 'Juizado Especial Adjunto Cível' }).dias, 5);
   const civel = { numero_limpo: '00008323520184013202', tipo_comunicacao: 'Intimação', tipo_documento: 'Despacho', nome_orgao: 'Vara Federal' };
   assert.equal(sugerirPrazoIntimacao(civel).dias, 5);
+  // documento e comunicação de tipo desconhecido: prazo geral, nas duas justiças
+  assert.equal(sugerirPrazoIntimacao({ ...civel, tipo_documento: 'Outros', tipo_comunicacao: 'Edital' }).dias, 5);
+  assert.equal(sugerirPrazoIntimacao({ ...civel, tipo_documento: 'Outros' }).dias, 5);
+  assert.equal(sugerirPrazoIntimacao({ ...trab, tipo_documento: 'Outros', tipo_comunicacao: 'Edital' }).dias, 5);
   const jec = { numero_limpo: '00008323520184013202', tipo_comunicacao: 'Intimação', tipo_documento: 'Sentença', nome_orgao: 'Juizado Especial Federal' };
   assert.equal(sugerirPrazoIntimacao(jec).dias, 10);
   const c = normalizarComunicacao({ id: 5, numero_processo: '00008323520184013202', data_disponibilizacao: '2026-12-01', link: 'javascript:alert(1)',

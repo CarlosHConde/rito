@@ -186,8 +186,9 @@ concordar em receber pelo WhatsApp).
   devolve **HTTP 200 com zero resultados quando parte dos servidores falhou**. O cliente (`src/datajud.js`) trata tudo
   isso como falha temporária (nunca como "processo não existe"), tenta 3 vezes e reagenda: 1 h, 2 h, 4 h... até 24 h.
   Depois de 5 falhas seguidas da rotina, o Radar avisa o responsável. Clique manual não conta como falha.
-- Prazo sugerido (`src/movimentos.js`): intimação 15 dias úteis (CPC), Justiça do Trabalho 8, sentença em juizado
-  especial 10 (recurso inominado). É **sugestão editável**.
+- Prazo sugerido (`src/movimentos.js`): intimação ou despacho sem prazo próprio, 5 dias úteis (CPC, art. 218, § 3º);
+  citação e recursos, 15 (arts. 335 e 1.003, § 5º); recurso na Justiça do Trabalho, 8; sentença em juizado especial, 10
+  (recurso inominado). É **sugestão editável**: confira no ato se a lei ou o juiz fixou outro prazo.
 - Contagem de prazo (`src/datas.js`): dias úteis, feriados nacionais (inclusive Carnaval, Sexta-feira Santa, Corpus
   Christi e 20/11), suspensão de 20/12 a 20/01 (CPC, art. 220) e feriados locais cadastrados pelo escritório.
   **O resultado é estimativa**: a API sempre avisa para conferir no tribunal.
