@@ -158,6 +158,10 @@ concordar em receber pelo WhatsApp).
 | `POST /api/prazos/:id/cumprir\|perdido\|reabrir` · `POST /api/prazos/:id/adiar` `{ vencimento, motivo }` · `GET .../historico` | |
 | `GET/POST /api/tarefas` · `PATCH /api/tarefas/:id` · `POST /api/tarefas/:id/concluir\|cancelar\|reabrir` | |
 | `GET/POST /api/leads` · `POST /api/leads/:id/assumir\|respondido\|arquivar\|cliente` | `cliente` transforma o lead em cliente |
+| `GET /api/crm?funil=pj\|pf&situacao=` | CRM: quadro do funil de empresas ou de pessoas, com resumo, conversão em 90 dias e contatos que ainda não entraram no funil |
+| `POST /api/crm/oportunidades` · `GET/PATCH/DELETE .../:id` | negociação, a partir de um contato (`lead_id`), de um cliente (`cliente_id`) ou do zero; apagar é só do dono (LGPD) |
+| `POST /api/crm/oportunidades/:id/etapa\|proxima-acao\|nota\|propostas\|ganhar\|perder\|reabrir` | a próxima ação é uma tarefa comum (Radar e Agenda); `ganhar` cria o cliente e, com `abrir_caso`, o caso; `perder` exige o motivo |
+| `PATCH /api/crm/propostas/:id` | edita o rascunho ou marca `enviada`, `aceita`, `recusada`. Valores e propostas: só advogado |
 | `POST /api/publico/contato/:contaId` | formulário da landing (sem login): vira lead do escritório. Exige `consentimento: true` (400 sem ele); o lead guarda `consentiu_em` e `politica_versao` |
 | `GET/POST /api/documentos-pendentes` · `POST .../:id/recebido\|cancelar\|reabrir\|cobrar` | `cobrar` devolve a mensagem pronta com todos os pendentes do cliente |
 | `GET/POST /api/clientes` · `GET/PATCH /api/clientes/:id` | listar com `?busca=`, `?situacao=ativos\|inativos\|todos` (ou `?inativos=1`); CPF/CNPJ validado; ficha traz processos, documentos e tarefas |

@@ -262,6 +262,27 @@ async function popular() {
            ('Henrique Tavares (teste)', '(11) 90000-8802', 'henrique@exemplo.test', 'Recebemos notificação trabalhista e precisamos agendar consulta.', 'site')`,
         );
 
+        // CRM: negociações nos dois funis, com a próxima ação virando tarefa
+        for (const n of [
+          ['pj', 'contato', 'Metalúrgica Horizonte (teste)', 'Registro de marca', 'indicacao', 'fixo', 450000, 'Marcar reunião de apresentação', 1],
+          ['pj', 'reuniao', 'Farma Cerrado (teste)', 'Lei do Bem: diagnóstico', 'indicacao', 'fixo', 1800000, 'Levar roteiro de entrevista', 3],
+          ['pj', 'diagnostico', 'Agrotec Planalto (teste)', 'Contrato de licença de tecnologia', 'site', 'fixo', 1200000, 'Cobrar contratos atuais', -2],
+          ['pj', 'proposta', 'Grupo Serra Azul (teste)', 'Assessoria empresarial', 'cliente', 'mensal', 350000, null, null],
+          ['pf', 'contato', 'José Pereira (teste)', 'Aposentadoria por idade', 'whatsapp', 'exito', null, 'Ligar para explicar o atendimento', 0],
+          ['pf', 'documentos', 'Antônia Lima (teste)', 'Revisão de benefício', 'indicacao', 'exito', null, 'Conferir CNIS e carta de concessão', 2],
+        ]) {
+          const o = await linha(
+            `INSERT INTO oportunidades (funil, etapa, nome, assunto, origem, modalidade, valor_centavos, responsavel_id, criado_por)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8) RETURNING id`,
+            [...n.slice(0, 7), esc1.donoId],
+          );
+          await query(`INSERT INTO oportunidades_historico (oportunidade_id, tipo, texto, usuario_id) VALUES ($1, 'criada', 'Negociação aberta', $2)`, [o.id, esc1.donoId]);
+          if (n[7]) {
+            await query('INSERT INTO tarefas (titulo, vencimento, responsavel_id, criado_por, oportunidade_id) VALUES ($1, $2, $3, $3, $4)',
+              [`${n[7]} · ${n[2]}`, isoOffset(n[8]), esc1.donoId, o.id]);
+          }
+        }
+
         // Documentos pendentes
         await query(
           `INSERT INTO documentos_pendentes (cliente_id, processo_id, descricao, ate, criado_por) VALUES
