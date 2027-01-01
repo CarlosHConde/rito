@@ -47,6 +47,7 @@ export type SecaoDestino =
   | 'peticoes'
   | 'clientes'
   | 'crm'
+  | 'contratos'
   | 'processos'
   | 'pecas'
   | 'intimacoes'

@@ -37,6 +37,7 @@ import {
   MessagesSquare,
   HeartHandshake,
   Handshake,
+  ScrollText,
 } from 'lucide-react';
 import { authApi, radarApi, type Notificacao, type SessaoRito } from './lib/api';
 import { atendimentoWhatsappApi } from './lib/api-atendimento';
@@ -51,6 +52,7 @@ import { SeletorEquipe } from './components/SeletorEquipe';
 import { EVENTO_EQUIPE } from './lib/api-equipes';
 import { PaginaClientes } from './pages/Clientes';
 import { PaginaCrm } from './pages/Crm';
+import { PaginaContratos } from './pages/Contratos';
 import { PaginaProcessos } from './pages/Processos';
 import { PaginaPecas } from './pages/Pecas';
 import { PaginaIntimacoes } from './pages/Intimacoes';
@@ -113,6 +115,7 @@ const MENU: ItemMenu[] = [
   { id: 'prazos', rotulo: 'Pra fazer', grupo: 'juridico', icone: CalendarClock, visivel: (s) => s.permissoes.juridico },
   { id: 'intimacoes', rotulo: 'Intimações', grupo: 'juridico', icone: Gavel, visivel: (s) => s.permissoes.juridico },
   { id: 'pecas', rotulo: 'Peças', grupo: 'juridico', icone: FileSignature, visivel: (s) => s.permissoes.juridico },
+  { id: 'contratos', rotulo: 'Contratos', grupo: 'juridico', icone: ScrollText, visivel: (s) => s.permissoes.juridico },
   { id: 'peticoes', rotulo: 'Petições', grupo: 'juridico', icone: Send, visivel: (s) => s.permissoes.juridico },
   { id: 'jurisprudencia', rotulo: 'Jurisprudência', grupo: 'juridico', icone: BookMarked, visivel: (s) => s.permissoes.juridico },
   { id: 'jurimetria', rotulo: 'Jurimetria', grupo: 'gestao', icone: Scale, visivel: (s) => s.permissoes.advogado },
@@ -139,7 +142,7 @@ const MENU: ItemMenu[] = [
 const MODULO_DA_TELA: Partial<Record<SecaoDestino, ModuloCargo>> = {
   radar: 'radar', whatsapp: 'whatsapp', assistente: 'whatsapp', 'atendimento-whatsapp': 'whatsapp', agenda: 'agenda',
   crm: 'clientes', clientes: 'clientes', contatos: 'clientes', campanhas: 'clientes', documentos: 'documentos',
-  processos: 'processos', prazos: 'processos', intimacoes: 'intimacoes', pecas: 'pecas', peticoes: 'pecas', jurisprudencia: 'pecas',
+  processos: 'processos', prazos: 'processos', intimacoes: 'intimacoes', pecas: 'pecas', peticoes: 'pecas', jurisprudencia: 'pecas', contratos: 'contratos',
   financeiro: 'financeiro', honorarios: 'financeiro', horas: 'financeiro', despesas: 'financeiro', faturamento: 'financeiro',
   relatorios: 'relatorios', jurimetria: 'relatorios', equipes: 'equipe', equipe: 'equipe', auditoria: 'equipe', cargos: 'equipe', chat: 'chat',
 };
@@ -1025,6 +1028,7 @@ export function App() {
                   onLancarHoras={lancarHoras}
                 />
               )}
+              {secao === 'contratos' && <PaginaContratos sessao={sessao} onAtualizarResumo={atualizarResumo} />}
               {secao === 'crm' && <PaginaCrm sessao={sessao} onAtualizarResumo={atualizarResumo} onAbrirCaso={setCasoAberto} />}
               {['clientes', 'contatos', 'documentos', 'campanhas'].includes(secao) && (
                 <PaginaClientes

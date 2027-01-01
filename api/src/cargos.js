@@ -25,6 +25,7 @@ export const MODULOS = [
   { id: 'processos', nome: 'Processos e cronogramas', grupo: 'Jurídico' },
   { id: 'intimacoes', nome: 'Intimações', grupo: 'Jurídico' },
   { id: 'pecas', nome: 'Peças e petições', grupo: 'Jurídico' },
+  { id: 'contratos', nome: 'Contratos', grupo: 'Jurídico' },
   { id: 'financeiro', nome: 'Financeiro', grupo: 'Gestão' },
   { id: 'relatorios', nome: 'Relatórios', grupo: 'Gestão' },
   { id: 'chat', nome: 'Chat da equipe', grupo: 'Escritório' },
@@ -61,14 +62,14 @@ export const MODELOS = [
     nome: 'Estagiário', cor: '#3f3f46', papel_base: 'estagiario', nivel: 7,
     descricao: 'Acompanha os processos liberados, escreve peças e cumpre o cronograma. Não pratica ato de advogado nem vê valores.',
     permissoes: { modulos: { radar: ['ver'], whatsapp: ['ver', 'criar'], agenda: ['ver', 'criar', 'editar'], clientes: ['ver'],
-      documentos: ['ver', 'criar'], processos: ['ver', 'editar'], intimacoes: ['ver', 'editar'], pecas: ['ver', 'criar', 'editar'],
+      documentos: ['ver', 'criar'], processos: ['ver', 'editar'], intimacoes: ['ver', 'editar'], pecas: ['ver', 'criar', 'editar'], contratos: ['ver', 'criar', 'editar'],
       chat: ['ver', 'criar'] }, especiais: [], alcance: 'meus' },
   },
   {
     nome: 'Advogado associado', cor: '#27272a', papel_base: 'advogado', nivel: 3,
     descricao: 'Trabalha tudo do jurídico e atende as equipes dele. Vê o financeiro, não mexe em configurações.',
     permissoes: { modulos: { radar: ['ver'], whatsapp: TUDO, agenda: TUDO, clientes: TUDO, documentos: TUDO, processos: TUDO,
-      intimacoes: TUDO, pecas: TUDO, financeiro: ['ver', 'criar'], relatorios: ['ver'], chat: ['ver', 'criar'] },
+      intimacoes: TUDO, pecas: TUDO, contratos: TUDO, financeiro: ['ver', 'criar'], relatorios: ['ver'], chat: ['ver', 'criar'] },
       especiais: ['ver_valores', 'atribuir_conversas', 'atender_fila'], alcance: 'equipe' },
   },
   {
@@ -127,6 +128,7 @@ const REGRAS = [
   [/^\/api\/(processos|prazos|movimentacoes|compartilhamentos|tribunais|consultas|monitoramento|coletor|mni)(\/|$)/, 'processos'],
   [/^\/api\/(intimacoes|oabs)(\/|$)/, 'intimacoes'],
   [/^\/api\/(pecas|peticoes|legislacao)(\/|$)/, 'pecas'],
+  [/^\/api\/contratos(\/|$)/, 'contratos'],
   [/^\/api\/(honorarios|despesas|faturas|apontamentos|financeiro|faturamento|tabelas-honorarios|tipos-despesa|tipos-atividade|categorias-profissionais)(\/|$)/, 'financeiro'],
   [/^\/api\/(relatorios|jurimetria)(\/|$)/, 'relatorios'],
   [/^\/api\/chat(\/|$)/, 'chat'],
@@ -135,7 +137,8 @@ const REGRAS = [
 ];
 // POST que só lê (perguntar aos autos, consultar a lei) e POST que é edição (puxar/soltar conversa, concluir)
 const POST_DE_LEITURA = [/^\/api\/whatsapp\/assistente\/simular$/, /^\/api\/processos\/\d+\/(perguntar|autos\/perguntar|sincronizar)$/, /^\/api\/legislacao\//, /^\/api\/consultas$/];
-const POST_DE_EDICAO = [/^\/api\/whatsapp\/inbox\/\d+\/(puxar|soltar)$/, /\/concluir$/, /\/reabrir$/, /^\/api\/crm\/oportunidades\/\d+\/(etapa|proxima-acao|perder)$/, /\/(ler|lida|vista|vistas|cumprir|adiar)$/];
+const POST_DE_EDICAO = [/^\/api\/whatsapp\/inbox\/\d+\/(puxar|soltar)$/, /\/concluir$/, /\/reabrir$/, /^\/api\/crm\/oportunidades\/\d+\/(etapa|proxima-acao|perder)$/,
+  /^\/api\/contratos\/(\d+\/[a-z]+|obrigacoes\/\d+\/cumprir)$/, /\/(ler|lida|vista|vistas|cumprir|adiar)$/];
 const DELETE_DA_PROPRIA_AUTORIA = [/^\/api\/chat\/mensagens\/\d+$/];
 // rotas que exigem uma ação especial além do módulo
 const ESPECIAL_DA_ROTA = [

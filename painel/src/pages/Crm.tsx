@@ -9,6 +9,7 @@ import {
   crmApi, type AcaoCrm, type DadosNegociacao, type FichaCrm, type Funil, type Modalidade, type Negociacao, type Proposta, type QuadroCrm, type SituacaoNegociacao,
 } from '../lib/api-crm';
 import { diffDiasIso, formatarCentavosInput, hojeIso, parseReaisParaCentavos, somarDiasIso } from '../lib/format';
+import { abrirContrato, contratosApi } from '../lib/api-contratos';
 import { SeletorCliente } from '../components/SeletorCliente';
 import { Avatar, Botao, Busca, Campo, Chips, Grupo, Kpi, Modal, Pagina, Pilula, Topo, Vazio, dataBr, reais } from '../ui/kit';
 import './crm.css';
@@ -308,6 +309,15 @@ function Ficha({ id, sessao, equipe, motivos, podeEditar, onFechar, onMudou, onA
     try { setF(await fn()); setPainel(null); onMudou(); if (aviso) onAviso(aviso); return true; }
     catch (e) { setErro(msg(e, 'Não foi possível concluir.')); return false; } finally { setOcupado(false); }
   }
+  /** cria o contrato com os dados da negociação; se já existe, abre o que existe */
+  async function irAoContrato() {
+    setOcupado(true); setErro(null);
+    try { abrirContrato((await contratosApi.criar({ oportunidade_id: id })).contrato.id); }
+    catch (e) {
+      const ja = e instanceof ErroApi ? Number((e.dados as { contrato_id?: number } | null)?.contrato_id) : 0;
+      if (ja) abrirContrato(ja); else { setErro(msg(e, 'Não foi possível criar o contrato.')); setOcupado(false); }
+    }
+  }
   async function apagar() {
     if (!window.confirm('Apagar de vez esta negociação e os dados do contato? Use quando a pessoa pedir a exclusão (LGPD). Não dá para desfazer.')) return;
     setOcupado(true);
@@ -328,6 +338,7 @@ function Ficha({ id, sessao, equipe, motivos, podeEditar, onFechar, onMudou, onA
         <div className="k-aviso crm-encerrada" data-tom={o.situacao === 'ganha' ? 'ok' : undefined}>
           <span className="flex-1">{o.situacao === 'ganha' ? `Contratou em ${dataBr(o.encerrada_em)}.` : `Não contratou: ${o.motivo_perda_nome?.toLowerCase()} (${dataBr(o.encerrada_em)}).${o.detalhe_perda ? ` ${o.detalhe_perda}` : ''}`}</span>
           {o.caso_id && onAbrirCaso && sessao.permissoes.juridico && <button type="button" className="sl-btn-claro sl-btn-mini" onClick={() => { onFechar(); onAbrirCaso(o.caso_id!); }}>Abrir caso</button>}
+          {o.situacao === 'ganha' && o.cliente_id && sessao.permissoes.juridico && cargoPode(sessao, 'contratos', 'criar') && <button type="button" className="sl-btn-escuro sl-btn-mini" disabled={ocupado} onClick={() => void irAoContrato()}><FileSignature className="w-3.5 h-3.5" /> Contrato</button>}
           {podeEditar && <button type="button" className="sl-btn-claro sl-btn-mini" disabled={ocupado} onClick={() => void agir(() => crmApi.reabrir(id))}><RotateCcw className="w-3.5 h-3.5" /> Reabrir</button>}
         </div>
       )}

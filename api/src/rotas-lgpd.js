@@ -54,6 +54,18 @@ export async function rotasLgpd(req, caminho, corpo, u) {
       [id],
     );
 
+    // contratos do titular. Estratégia do escritório (análise de risco, redação proposta) é trabalho interno e não sai daqui.
+    const contratos = await linhas(
+      `SELECT k.id, k.lado, k.tipo, k.titulo, k.objeto, k.situacao, k.contraparte_nome, k.contraparte_documento, k.modalidade, k.valor_centavos, k.valor_percentual,
+         k.inicio, k.fim, k.renovacao, k.aviso_previo_dias, k.indice_reajuste, k.proximo_reajuste, k.assinado_em, k.encerrado_em, k.criado_em,
+         (SELECT coalesce(jsonb_agg(jsonb_build_object('nome', s.nome, 'email', s.email, 'papel', s.papel, 'assinou_em', s.assinou_em) ORDER BY s.id), '[]'::jsonb)
+          FROM contratos_signatarios s WHERE s.contrato_id = k.id) AS signatarios,
+         (SELECT coalesce(jsonb_agg(jsonb_build_object('descricao', o.descricao, 'vencimento', o.vencimento, 'recorrencia', o.recorrencia, 'situacao', o.situacao) ORDER BY o.id), '[]'::jsonb)
+          FROM contratos_obrigacoes o WHERE o.contrato_id = k.id) AS obrigacoes
+       FROM contratos k WHERE k.cliente_id = $1 ORDER BY k.criado_em`,
+      [id],
+    );
+
     // negociações do CRM (o valor e a proposta são do titular também; histórico interno, só as datas e os fatos)
     const negociacoes = await linhas(
       `SELECT o.id, o.funil, o.etapa, o.situacao, o.nome, o.contato_nome, o.telefone, o.email, o.assunto, o.area, o.origem, o.indicado_por, o.modalidade,
@@ -79,6 +91,7 @@ export async function rotasLgpd(req, caminho, corpo, u) {
       conversas_whatsapp,
       leads,
       negociacoes,
+      contratos,
       termos_monitorados,
     };
     await registrarAuditoria({
@@ -133,6 +146,17 @@ export async function rotasLgpd(req, caminho, corpo, u) {
         await query(`UPDATE propostas SET descricao = '[anonimizado LGPD]' WHERE oportunidade_id = ANY($1::int[])`, [negIds]);
         await query(`UPDATE tarefas SET titulo = '[anonimizado LGPD]', descricao = NULL WHERE oportunidade_id = ANY($1::int[])`, [negIds]);
       }
+      // contrato assinado fica guardado (prova e dever legal); o que nunca foi assinado perde o conteúdo
+      const contratosAnon = (await linhas(
+        `UPDATE contratos SET titulo = '[anonimizado LGPD]', objeto = NULL, contraparte_nome = NULL, contraparte_documento = NULL, observacoes = NULL,
+           motivo_encerramento = CASE WHEN motivo_encerramento IS NULL THEN NULL ELSE '[anonimizado LGPD]' END, atualizado_em = now()
+         WHERE cliente_id = $1 AND assinado_em IS NULL RETURNING id`, [id])).map((x) => x.id);
+      if (contratosAnon.length) {
+        await query('DELETE FROM contratos_signatarios WHERE contrato_id = ANY($1::int[])', [contratosAnon]);
+        await query(`UPDATE contratos_clausulas SET analise = NULL, redacao = NULL WHERE contrato_id = ANY($1::int[])`, [contratosAnon]);
+        await query(`UPDATE contratos_obrigacoes SET descricao = '[anonimizado LGPD]' WHERE contrato_id = ANY($1::int[])`, [contratosAnon]);
+        await query(`UPDATE contratos_historico SET texto = '[anonimizado LGPD]' WHERE contrato_id = ANY($1::int[])`, [contratosAnon]);
+      }
       let msgsAnon = 0;
       let midiasApagadas = [];
       if (convIds.length) {
@@ -172,6 +196,7 @@ export async function rotasLgpd(req, caminho, corpo, u) {
           ativo: cli.ativo,
           leads: leadsUpd.rowCount || 0,
           negociacoes: negIds.length,
+          contratos_nao_assinados: contratosAnon.length,
           conversas_whatsapp: convIds.length,
           mensagens_whatsapp: msgsAnon,
           termos_monitorados: termosUpd.rowCount || 0,
@@ -186,6 +211,7 @@ export async function rotasLgpd(req, caminho, corpo, u) {
         resumo: {
           leads: leadsUpd.rowCount || 0,
           negociacoes: negIds.length,
+          contratos_nao_assinados: contratosAnon.length,
           conversas_whatsapp: convIds.length,
           mensagens_whatsapp: msgsAnon,
           midias_whatsapp: midiasApagadas.length,
@@ -202,8 +228,8 @@ export async function rotasLgpd(req, caminho, corpo, u) {
     return [200, {
       cliente: depois,
       anonimizados: resumo,
-      mensagem: 'Dados cadastrais, leads, negociações do CRM, conversas/mensagens de WhatsApp, termos monitorados e consultas do titular anonimizados (LGPD).',
-      retidos_por_dever_legal: 'Autos/processos, arquivos assinados no cofre e lançamentos fiscais permanecem retidos por dever legal de guarda e sigilo da advocacia.',
+      mensagem: 'Dados cadastrais, leads, negociações do CRM, contratos não assinados, conversas/mensagens de WhatsApp, termos monitorados e consultas do titular anonimizados (LGPD).',
+      retidos_por_dever_legal: 'Autos/processos, contratos assinados, arquivos assinados no cofre e lançamentos fiscais permanecem retidos por dever legal de guarda e sigilo da advocacia.',
     }];
   }
 

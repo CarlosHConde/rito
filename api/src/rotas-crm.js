@@ -51,8 +51,8 @@ const SELECT = `SELECT o.*, r.nome AS responsavel_nome, c.nome AS cliente_nome, 
     WHERE oportunidade_id = o.id ORDER BY versao DESC LIMIT 1) p ON true`;
 
 // advogado vê valores, a não ser que o cargo dele tire isso; quem não vê também não grava nem mexe em proposta
-const veValores = (u) => ehAdvogado(u) && (!comCargo(u) || temEspecial(u.cargo.permissoes, 'ver_valores'));
-function exigirValores(u) {
+export const veValores = (u) => ehAdvogado(u) && (!comCargo(u) || temEspecial(u.cargo.permissoes, 'ver_valores'));
+export function exigirValores(u) {
   exigirAdvogado(u);
   if (!veValores(u)) falha(403, `Seu cargo (${u.cargo.nome}) não permite ver valores nem propostas.`);
 }

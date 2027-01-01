@@ -1,0 +1,33 @@
+/* Contratos: usa os blocos da ficha do CRM (crm.css); aqui só o que é próprio */
+.ct-linha { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ct-linha b { font-weight: 500; overflow-wrap: anywhere; }
+.ct-linha small { font-size: 12.5px; color: var(--sl-suave); overflow-wrap: anywhere; }
+.ct-clausula { padding: 12px 0; font-size: 13.5px; }
+.ct-clausula + .ct-clausula { border-top: 1px solid var(--sl-linha); }
+.ct-clausula-cab { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ct-clausula-cab > b { flex: 1 1 200px; font-weight: 500; overflow-wrap: anywhere; }
+.ct-clausula p { margin-top: 4px; white-space: pre-line; overflow-wrap: anywhere; }
+.ct-clausula[data-resolvida='true'] > .ct-clausula-cab > b { color: var(--sl-suave); text-decoration: line-through; }
+.ct-riscos { display: inline-flex; gap: 4px; }
+.ct-riscos button { min-height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; background: var(--k-campo, var(--sl-grupo)); color: var(--sl-suave); cursor: pointer; }
+.ct-riscos button[aria-pressed='true'] { background: var(--sl-tinta); color: var(--sl-interno); }
+.ct-riscos button[aria-pressed='true'][data-risco='alto'] { background: var(--sl-acento); color: #fff; }
+.ct-riscos button:focus-visible { outline: 2px solid var(--sl-tinta); outline-offset: 2px; }
+.ct-item { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0; font-size: 13.5px; }
+.ct-item + .ct-item { border-top: 1px solid var(--sl-linha); }
+.ct-item > div:first-child { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.ct-item small { display: block; font-size: 12.5px; color: var(--sl-suave); }
+.ct-borda, .ct-item button, .ct-clausula-cab .sl-btn-claro { border: 1px solid var(--sl-linha); }
+.ct-form { margin: 4px 0 12px; }
+.ct-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.ct-passo { margin-bottom: 4px; }
+/* no celular a tabela vira uma coluna: nome, situação e o que vem, um embaixo do outro */
+.ct-so-cel { display: none; }
+@media (max-width: 760px) {
+  .ct-so-largo { display: none; }
+  .ct-so-cel { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; font-size: 13.5px; }
+  .ct-passo .ct-acoes { width: 100%; }
+  .ct-passo .ct-acoes button { flex: 1 1 auto; justify-content: center; }
+  .crm-passos.ct-passos li { flex: 1 1 0; min-width: 0; }
+  .crm-passos.ct-passos button { padding: 6px 4px; font-size: 11.5px; line-height: 1.15; }
+}
