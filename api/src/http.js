@@ -27,7 +27,7 @@ export function verificarSetupTokenCadastro(req, corpo) {
   const a = Buffer.from(esperado, 'utf8');
   const b = Buffer.from(enviado, 'utf8');
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
-    falha(403, 'Código de instalação (RITO_SETUP_TOKEN) obrigatório ou inválido para criar novo escritório.');
+    falha(403, 'Código de instalação (RITO_SETUP_TOKEN) obrigatório ou inválido para criar novo escritório.', { codigo_invalido: true });
   }
 }
 

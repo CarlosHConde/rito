@@ -34,6 +34,8 @@ Tudo que o Rito incorpora de outros projetos e APIs. Adicione uma linha ao pluga
 | MNI 2.2.2 (CNJ) | https://www.cnj.jus.br/ | padrão público do CNJ; acesso com a credencial do próprio advogado | consulta de processo e documentos no PJe (`api/src/mni.js`) |
 | Koharu | https://github.com/mayocream/koharu | Apache-2.0 | referência do login "entrar com o ChatGPT" por código de dispositivo (protocolo portado para `api/src/chatgpt-conta.js`) |
 | PGlite e pglite-socket | https://github.com/electric-sql/pglite | Apache-2.0 | banco local de desenvolvimento e testes (`api/`, só em desenvolvimento) |
+| Nodemailer | https://github.com/nodemailer/nodemailer | MIT-0 | envio do resumo diário por e-mail (`api/src/resumo-diario.js`) |
+| qrcode-generator | https://github.com/kazuhikoarase/qrcode-generator | MIT | QR code da verificação em duas etapas (`painel/`) |
 | React, Vite, Tailwind CSS e Lucide | https://react.dev · https://vite.dev · https://tailwindcss.com · https://lucide.dev | MIT | esqueleto leve do painel (`painel/`) |
 | Jurídico Open | https://github.com/criptogus/juridico-open | MIT | índice de legislação com fonte verificável e formato da busca por artigo (`api/src/legislacao.js`, `npm run legislacao`) |
 | Leis (acervo de legislação brasileira) | https://github.com/ctresb/leis | MIT (sem garantia de vigência; conversão e OCR podem ter erro) | textos da Constituição, leis federais e jurisprudência indexados pelo Jurídico Open |

@@ -1,0 +1,13 @@
+.git
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/.banco-local
+**/.documentos-privados
+**/.whatsapp-sessoes
+**/.whatsapp-midias
+**/backups
+**/*.ritobkp
+api/testes
+api/dados

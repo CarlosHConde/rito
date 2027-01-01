@@ -1,7 +1,7 @@
 # Instalar o Rito no escritório
 
 Este guia põe o Rito no ar num servidor seu, com endereço próprio e HTTPS, para a equipe usar de qualquer lugar.
-Para só testar no computador, siga o "Rodar no seu computador" do [README](README.md): é mais rápido.
+Com Docker, o [INSTALAR-DOCKER.md](INSTALAR-DOCKER.md) sobe tudo de uma vez, com backup diário. Para só testar no computador, siga o "Rodar no seu computador" do [README](README.md): é mais rápido.
 
 Leva uns 30 minutos para quem já mexeu num servidor Linux. Os exemplos usam Ubuntu 24.04 e o endereço
 `painel.seuescritorio.com.br`: troque pelo seu.
@@ -279,6 +279,8 @@ sua conta de responsável. Depois disso o cadastro se fecha sozinho; você cadas
   ChatGPT, Gemini ou nenhuma. Sem IA, o Rito funciona com textos-modelo.
 - **Site do escritório:** edite em **Configurações › Site**. Para publicar no domínio principal, veja o
   [`landing/README.md`](landing/README.md).
+- **Segurança:** ligue a verificação em duas etapas em **Configurações › Minha conta**.
+- **Resumo por e-mail:** preencha `SMTP_*` no `.env`; cada pessoa liga o seu em **Configurações › Minha conta**.
 - **Backup:** `npm run backup` (na pasta `api`) gera um arquivo `.ritobkp` cifrado com o banco e os documentos.
   Agende todo dia e copie o arquivo para fora do servidor. Detalhes e restauração no [`api/README.md`](api/README.md#backup-e-restauração).
 

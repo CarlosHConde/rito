@@ -17,9 +17,11 @@
     "test": "node --test --test-concurrency=1 \"testes/*.test.js\"",
     "banco-local": "node scripts/banco-local.js",
     "legislacao": "node --env-file-if-exists=.env scripts/baixar-legislacao.js",
+    "duas-etapas:desligar": "node --env-file-if-exists=.env scripts/duas-etapas-desligar.js",
     "segredos:trocar": "node --env-file-if-exists=.env scripts/trocar-chave-segredos.js"
   },
   "dependencies": {
+    "nodemailer": "^11.4.1",
     "pg": "^8.23.1"
   },
   "devDependencies": {

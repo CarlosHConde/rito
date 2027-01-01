@@ -1,3 +1,4 @@
+import { usoApi } from '../lib/api-uso';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Check, Copy, Plus, Shield, UserCheck, UserX, X } from 'lucide-react';
@@ -33,6 +34,10 @@ export function PaginaEquipe({ alvoAcoes, alvoMeio }: { alvoAcoes?: HTMLElement 
     }
   }
 
+  async function destravar(m: MembroEquipe) {
+    if (!window.confirm(`Desligar a verificação em duas etapas de ${m.nome}? Confirme antes, por telefone ou pessoalmente, que o pedido é mesmo dessa pessoa. Ela vai entrar só com a senha até ligar de novo.`)) return;
+    try { await usoApi.destravarPessoa(m.id); await carregar(); } catch (err) { setErro(err instanceof ErroApi ? err.message : 'Não foi possível destravar.'); }
+  }
   async function carregar() {
     setErro(null);
     try {
@@ -205,6 +210,16 @@ export function PaginaEquipe({ alvoAcoes, alvoMeio }: { alvoAcoes?: HTMLElement 
                       className="rounded-full border border-black/10 px-2.5 py-1 text-[11px] font-medium hover:border-[#1c2026] cursor-pointer"
                     >
                       {m.acesso_processos === 'todos' ? 'Restringir' : 'Liberar todos'}
+                    </button>
+                  )}
+                  {m.duas_etapas && (
+                    <button
+                      type="button"
+                      onClick={() => void destravar(m)}
+                      title="Perdeu o celular? Desliga a verificação em duas etapas desta pessoa"
+                      className="rounded-full border border-black/10 px-2.5 py-1 text-[11px] font-medium hover:border-[#1c2026] cursor-pointer"
+                    >
+                      Duas etapas: destravar
                     </button>
                   )}
                   <button

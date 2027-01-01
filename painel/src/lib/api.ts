@@ -339,6 +339,7 @@ export interface MembroEquipe {
   cargo_id?: number | null;
   cargo_nome?: string | null;
   cargo_cor?: string | null;
+  duas_etapas?: boolean;
 }
 
 export interface Honorario {
@@ -525,16 +526,17 @@ export async function api<T>(
 export const authApi = {
   eu: () => api<SessaoRito>('/api/eu'),
   /** instalação nova (sem escritório) mostra o passo a passo da primeira conta em vez do login */
-  estado: () => api<{ primeira_conta: boolean; cadastro: boolean }>('/api/auth/estado'),
-  entrar: (email: string, senha: string) =>
+  estado: () => api<{ primeira_conta: boolean; cadastro: boolean; pede_codigo?: boolean }>('/api/auth/estado'),
+  entrar: (email: string, senha: string, codigo?: string) =>
     // a equipe escolhida é de quem estava logado neste navegador: outra pessoa (ou outro escritório) começa em "todas"
-    api<SessaoRito>('/api/auth/entrar', { method: 'POST', body: { email, senha } }).then((s) => { esquecerEquipe(); return s; }),
+    api<SessaoRito>('/api/auth/entrar', { method: 'POST', body: { email, senha, codigo } }).then((s) => { esquecerEquipe(); return s; }),
   cadastro: (dados: {
     escritorio: string;
     nome: string;
     email: string;
     senha: string;
     oab?: string;
+    setup_token?: string;
   }) => api<SessaoRito>('/api/auth/cadastro', { method: 'POST', body: dados }).then((s) => { esquecerEquipe(); return s; }),
   sair: () => api<{ ok: boolean }>('/api/auth/sair', { method: 'POST', body: {} }).finally(esquecerEquipe),
 };

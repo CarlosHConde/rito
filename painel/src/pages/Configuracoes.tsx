@@ -4,6 +4,7 @@ import { ConfigWhatsApp, type AbaWhatsApp } from './WhatsApp';
 import { ConfigPje } from './ConfigPje';
 import { ConfigIntimacoes } from './Intimacoes';
 import { ConfigMeta } from '../components/ConfigMeta';
+import { ContaUso } from '../components/ContaUso';
 import { Pagina, Topo } from '../ui/kit';
 import { FaturamentoConfig } from '../components/FaturamentoConfig';
 import { podeGerirCobranca } from '../lib/api-faturamento';
@@ -237,7 +238,7 @@ export function PaginaConfiguracoes({
   type ItemAba = { id: Aba; rotulo: string; icone: ReactNode; ajuda: string };
   const gruposTodos: Array<{ titulo: string; itens: ItemAba[] }> = [
     { titulo: 'Você', itens: [
-      { id: 'conta' as Aba, rotulo: 'Minha conta', icone: <UserRound className="w-4 h-4" />, ajuda: 'Nome, e-mail, senha e verificação em duas etapas.' },
+      { id: 'conta' as Aba, rotulo: 'Minha conta', icone: <UserRound className="w-4 h-4" />, ajuda: 'Seus dados, senha, duas etapas, resumo por e-mail e agenda no celular.' },
     ] },
     { titulo: 'Escritório', itens: [
       ...(podeGerirCobranca(sessao) ? [{ id: 'cobranca' as Aba, rotulo: 'Cobrança e valor-hora', icone: <Wallet className="w-4 h-4" />, ajuda: 'Categorias profissionais, tabelas de honorários e arredondamento das horas.' }] : []),
@@ -354,6 +355,7 @@ function AbaConta({ sessao, onSessao }: { sessao: SessaoRito; onSessao?: (s: Ses
   return (
     <div className="space-y-3">
       <SeusDados sessao={sessao} onSessao={onSessao} />
+      <ContaUso />
 
       <Cartao titulo="Trocar senha" descricao="Pelo menos 8 caracteres, com letras e números.">
         <form onSubmit={trocar} className="space-y-3.5">

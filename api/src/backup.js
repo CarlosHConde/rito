@@ -217,3 +217,16 @@ export async function restaurarBackup({ url, origem, senha, documentos = pastaDo
     return conferirDocumentos(pg, documentos);
   });
 }
+
+/**
+ * Situação do backup automático, para avisar o responsável. Só quando BACKUP_PASTA está definida (instalação com a rotina
+ * docker/backup.sh); nas outras, devolve null: o Rito não tem como saber.
+ */
+export async function situacaoBackup({ env = process.env, agora = Date.now(), horas = 48 } = {}) {
+  if (!env.BACKUP_PASTA) return null;
+  let nomes = [];
+  try { nomes = (await fsp.readdir(env.BACKUP_PASTA)).filter((n) => /^rito-.*\.ritobkp$/.test(n)); } catch { /* pasta ainda não existe: sem backup */ }
+  const datas = await Promise.all(nomes.map((n) => fsp.stat(path.join(env.BACKUP_PASTA, n)).then((s) => s.mtimeMs, () => 0)));
+  const ultimo = Math.max(0, ...datas);
+  return { ultimo: ultimo ? new Date(ultimo).toISOString() : null, atrasado: agora - ultimo > horas * 3600000, fora_do_servidor: !!env.BACKUP_REMOTO };
+}

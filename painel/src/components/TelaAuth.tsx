@@ -11,7 +11,7 @@ interface Props {
 }
 
 export function TelaAuth({ onAutenticado }: Props) {
-  const [estado, setEstado] = useState<{ primeira_conta: boolean } | null>(null);
+  const [estado, setEstado] = useState<{ primeira_conta: boolean; pede_codigo?: boolean } | null>(null);
   useEffect(() => {
     authApi.estado().then(setEstado).catch(() => setEstado({ primeira_conta: false }));
   }, []);
@@ -21,7 +21,7 @@ export function TelaAuth({ onAutenticado }: Props) {
       {/* foto: colunata em preto e branco (Pexels 21263262, a mesma da landing; ver landing/CREDITOS.md) */}
       <img className="k-auth-foto" src="/entrada-colunas.webp" alt="" />
       <div className="k-auth-veu" />
-      {estado && (estado.primeira_conta ? <PrimeiraConta onAutenticado={onAutenticado} /> : <Entrar onAutenticado={onAutenticado} />)}
+      {estado && (estado.primeira_conta ? <PrimeiraConta pedeCodigo={!!estado.pede_codigo} onAutenticado={onAutenticado} /> : <Entrar onAutenticado={onAutenticado} />)}
     </div>
   );
 }
@@ -30,6 +30,7 @@ export function TelaAuth({ onAutenticado }: Props) {
 function Entrar({ onAutenticado }: Props) {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [codigo, setCodigo] = useState<string | null>(null); // null = ainda não pediu a segunda etapa
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -38,8 +39,11 @@ function Entrar({ onAutenticado }: Props) {
     setErro(null);
     setCarregando(true);
     try {
-      onAutenticado(await authApi.entrar(email, senha));
+      onAutenticado(await authApi.entrar(email, senha, codigo?.trim() || undefined));
     } catch (err) {
+      // senha certa e conta com duas etapas: troca para a tela do código (sem mostrar como erro)
+      if (codigo === null && err instanceof ErroApi && (err.dados as { precisa_codigo?: boolean } | null)?.precisa_codigo) { setCodigo(''); return; }
+      if (codigo !== null) setCodigo('');
       setErro(err instanceof ErroApi ? err.message : 'Não deu para entrar. Tente de novo.');
     } finally {
       setCarregando(false);
@@ -49,7 +53,7 @@ function Entrar({ onAutenticado }: Props) {
   return (
     <div className="k-auth-palco">
       <Lateral>
-        <h1>O escritório em ordem,<br />sem perder <em>um prazo</em>.</h1>
+        <h1>O escritório em ordem,{' '}<br />sem perder <em>um prazo</em>.</h1>
         <ul className="k-auth-pontos">
           <li><CalendarClock className="w-4 h-4" strokeWidth={1.8} /><span><b>Radar</b>prazos e intimações do dia</span></li>
           <li><MessageCircle className="w-4 h-4" strokeWidth={1.8} /><span><b>WhatsApp</b>um número por equipe</span></li>
@@ -57,7 +61,8 @@ function Entrar({ onAutenticado }: Props) {
         </ul>
       </Lateral>
       <form onSubmit={enviar} className="k-auth-form k-auth-cartao">
-        <h2>Entrar</h2>
+        <h2>{codigo === null ? 'Entrar' : 'Confirme que é você'}</h2>
+        {codigo === null ? <>
         <label className="k-campo">
           <span>E-mail</span>
           <input className="k-input" type="email" required autoComplete="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -66,12 +71,19 @@ function Entrar({ onAutenticado }: Props) {
           <span>Senha</span>
           <input className="k-input" type="password" required autoComplete="current-password" value={senha} onChange={(e) => setSenha(e.target.value)} />
         </label>
+        </> : <>
+          <label className="k-campo">
+            <span>Código do aplicativo autenticador</span>
+            <input className="k-input k-mono" required autoFocus autoComplete="one-time-code" maxLength={14} value={codigo} onChange={(e) => setCodigo(e.target.value)} />
+          </label>
+        </>}
         {erro && <div role="alert" className="k-auth-erro">{erro}</div>}
         <button type="submit" disabled={carregando} className="k-botao k-botao-escuro k-auth-principal">
           {carregando ? 'Entrando…' : 'Entrar'}
           {!carregando && <ArrowRight className="w-4 h-4" />}
         </button>
-        <p className="k-auth-nota">Não tem acesso? Peça ao responsável do escritório para adicionar você em Equipe.</p>
+        <p className="k-auth-nota">{codigo === null ? 'Não tem acesso? Peça ao responsável do escritório para adicionar você em Equipe.'
+          : <>Sem o celular, use um código de reserva ou peça ao responsável para destravar. <button type="button" className="underline cursor-pointer" onClick={() => { setCodigo(null); setSenha(''); setErro(null); }}>Voltar</button></>}</p>
       </form>
     </div>
   );
@@ -81,7 +93,8 @@ function Entrar({ onAutenticado }: Props) {
 type Passo = 'escritorio' | 'voce' | 'acesso' | 'comunidade' | 'revisar';
 const SEGUIDOS = 'rito-pedagio-seguidos';
 
-function PrimeiraConta({ onAutenticado }: Props) {
+function PrimeiraConta({ onAutenticado, pedeCodigo }: Props & { pedeCodigo: boolean }) {
+  const [codigoInstalacao, setCodigoInstalacao] = useState('');
   const passos = useMemo(() => {
     const todos: Array<{ id: Passo; titulo: string; icone: typeof Building2 }> = [
       { id: 'escritorio', titulo: 'Escritório', icone: Building2 },
@@ -135,7 +148,7 @@ function PrimeiraConta({ onAutenticado }: Props) {
     if (passo !== 'revisar') { setI(i + 1); return; }
     setCarregando(true);
     try {
-      const sessao = await authApi.cadastro({ escritorio: escritorio.trim(), nome: nome.trim(), email: email.trim(), senha, oab: oab.trim() || undefined });
+      const sessao = await authApi.cadastro({ escritorio: escritorio.trim(), nome: nome.trim(), email: email.trim(), senha, oab: oab.trim() || undefined, setup_token: codigoInstalacao.trim() || undefined });
       localStorage.removeItem(SEGUIDOS);
       onAutenticado(sessao);
     } catch (err) {
@@ -209,6 +222,10 @@ function PrimeiraConta({ onAutenticado }: Props) {
               <Regra ok={/[A-Za-zÀ-ÿ]/.test(senha) && /\d/.test(senha)}>letras e números</Regra>
               <Regra ok={!!senha2 && senha === senha2}>as duas iguais</Regra>
             </div>
+            {pedeCodigo && <label className="k-campo">
+              <span>Código de instalação (apareceu no servidor ao instalar)</span>
+              <input className="k-input k-mono" required autoComplete="off" value={codigoInstalacao} onChange={(e) => setCodigoInstalacao(e.target.value)} />
+            </label>}
           </>
         )}
 
