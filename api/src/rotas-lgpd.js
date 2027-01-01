@@ -54,6 +54,19 @@ export async function rotasLgpd(req, caminho, corpo, u) {
       [id],
     );
 
+    // negociações do CRM (o valor e a proposta são do titular também; histórico interno, só as datas e os fatos)
+    const negociacoes = await linhas(
+      `SELECT o.id, o.funil, o.etapa, o.situacao, o.nome, o.contato_nome, o.telefone, o.email, o.assunto, o.area, o.origem, o.indicado_por, o.modalidade,
+         o.valor_centavos, o.observacoes, o.motivo_perda, o.detalhe_perda, o.criado_em, o.encerrada_em,
+         (SELECT coalesce(jsonb_agg(jsonb_build_object('versao', p.versao, 'descricao', p.descricao, 'modalidade', p.modalidade, 'valor_centavos', p.valor_centavos,
+            'valor_percentual', p.valor_percentual, 'validade', p.validade, 'situacao', p.situacao, 'enviada_em', p.enviada_em) ORDER BY p.versao), '[]'::jsonb)
+          FROM propostas p WHERE p.oportunidade_id = o.id) AS propostas,
+         (SELECT coalesce(jsonb_agg(jsonb_build_object('tipo', h.tipo, 'texto', h.texto, 'em', h.criado_em) ORDER BY h.id), '[]'::jsonb)
+          FROM oportunidades_historico h WHERE h.oportunidade_id = o.id) AS historico
+       FROM oportunidades o WHERE o.cliente_id = $1 OR o.lead_id IN (SELECT id FROM leads WHERE cliente_id = $1) ORDER BY o.criado_em`,
+      [id],
+    );
+
     const pacote = {
       exportado_em: new Date().toISOString(),
       base_legal: 'LGPD art. 18 — portabilidade e acesso aos dados do titular',
@@ -65,6 +78,7 @@ export async function rotasLgpd(req, caminho, corpo, u) {
       honorarios,
       conversas_whatsapp,
       leads,
+      negociacoes,
       termos_monitorados,
     };
     await registrarAuditoria({
@@ -108,6 +122,17 @@ export async function rotasLgpd(req, caminho, corpo, u) {
          WHERE cliente_id = $1 OR wa_contato_id = ANY($3::int[]) OR id IN (SELECT lead_id FROM wa_conversas WHERE id = ANY($3::int[]))`,
         [id, novoNome, convIds],
       );
+      // CRM: some quem é e o que foi anotado; ficam o funil, a etapa e o resultado (números do escritório)
+      const negIds = (await linhas(
+        `UPDATE oportunidades SET nome = $2, contato_nome = NULL, telefone = NULL, email = NULL, indicado_por = NULL, observacoes = NULL, detalhe_perda = NULL, atualizado_em = now()
+         WHERE cliente_id = $1 OR lead_id IN (SELECT id FROM leads WHERE cliente_id = $1 OR wa_contato_id = ANY($3::int[])) RETURNING id`,
+        [id, novoNome, convIds],
+      )).map((x) => x.id);
+      if (negIds.length) {
+        await query(`UPDATE oportunidades_historico SET texto = '[anonimizado LGPD]' WHERE tipo IN ('nota', 'acao') AND oportunidade_id = ANY($1::int[])`, [negIds]);
+        await query(`UPDATE propostas SET descricao = '[anonimizado LGPD]' WHERE oportunidade_id = ANY($1::int[])`, [negIds]);
+        await query(`UPDATE tarefas SET titulo = '[anonimizado LGPD]', descricao = NULL WHERE oportunidade_id = ANY($1::int[])`, [negIds]);
+      }
       let msgsAnon = 0;
       let midiasApagadas = [];
       if (convIds.length) {
@@ -146,6 +171,7 @@ export async function rotasLgpd(req, caminho, corpo, u) {
           cliente_id: cli.id,
           ativo: cli.ativo,
           leads: leadsUpd.rowCount || 0,
+          negociacoes: negIds.length,
           conversas_whatsapp: convIds.length,
           mensagens_whatsapp: msgsAnon,
           termos_monitorados: termosUpd.rowCount || 0,
@@ -159,6 +185,7 @@ export async function rotasLgpd(req, caminho, corpo, u) {
         midias: midiasApagadas,
         resumo: {
           leads: leadsUpd.rowCount || 0,
+          negociacoes: negIds.length,
           conversas_whatsapp: convIds.length,
           mensagens_whatsapp: msgsAnon,
           midias_whatsapp: midiasApagadas.length,
@@ -175,7 +202,7 @@ export async function rotasLgpd(req, caminho, corpo, u) {
     return [200, {
       cliente: depois,
       anonimizados: resumo,
-      mensagem: 'Dados cadastrais, leads, conversas/mensagens de WhatsApp, termos monitorados e consultas do titular anonimizados (LGPD).',
+      mensagem: 'Dados cadastrais, leads, negociações do CRM, conversas/mensagens de WhatsApp, termos monitorados e consultas do titular anonimizados (LGPD).',
       retidos_por_dever_legal: 'Autos/processos, arquivos assinados no cofre e lançamentos fiscais permanecem retidos por dever legal de guarda e sigilo da advocacia.',
     }];
   }
